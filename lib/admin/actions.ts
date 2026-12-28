@@ -1,0 +1,392 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { AdminAuthError, requireAdmin } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { UploadError, uploadImage } from '@/lib/admin/upload'
+import { BD_PHONE_REGEX } from '@/lib/format'
+import { ORDER_STATUSES, SIZES, type OrderStatus } from '@/lib/types'
+
+export type ActionResult = { ok: true; message?: string } | { ok: false; error: string }
+
+async function guarded(fn: () => Promise<ActionResult>): Promise<ActionResult> {
+  try {
+    return await fn()
+  } catch (e) {
+    if (e instanceof AdminAuthError) return { ok: false, error: 'Admin access required. Sign out and sign in again.' }
+    if (e instanceof UploadError) return { ok: false, error: e.message }
+    console.error('[snapkino] admin action failed:', e)
+    return { ok: false, error: e instanceof Error ? e.message : 'Something went wrong.' }
+  }
+}
+
+const s = (fd: FormData, k: string, max = 500) => String(fd.get(k) ?? '').trim().slice(0, max)
+const num = (fd: FormData, k: string) => {
+  const v = s(fd, k, 20)
+  if (v === '') return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : NaN
+}
+const bool = (fd: FormData, k: string) => fd.get(k) === 'on' || fd.get(k) === 'true'
+const url = (v: string) => (v === '' || /^https?:\/\//.test(v) || v.startsWith('/') || v.startsWith('#') ? v : null)
+
+function revalidateStore() {
+  revalidatePath('/', 'layout')
+}
+
+/* ---------------- Auth ---------------- */
+
+export async function signInAction(_prev: { error?: string } | undefined, fd: FormData) {
+  const email = s(fd, 'email', 200)
+  const password = String(fd.get('password') ?? '')
+  if (!email || !password) return { error: 'Enter your email and password.' }
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) {
+    const code = (error as { code?: string }).code
+    if (code === 'email_not_confirmed') return { error: 'Confirm your email address before signing in.' }
+    if (error.status === 429) return { error: 'Too many attempts. Wait a minute and try again.' }
+    if (code === 'invalid_credentials' || error.status === 400) return { error: 'Invalid email or password.' }
+    console.error('[snapkino] sign-in failed:', error.message)
+    return { error: 'Sign-in is unavailable right now. Try again shortly.' }
+  }
+  redirect('/admin')
+}
+
+export async function signOutAction() {
+  const supabase = await createClient()
+  await supabase.auth.signOut()
+  redirect('/admin/login')
+}
+
+/* ---------------- Store settings ---------------- */
+
+export async function saveSettings(fd: FormData) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const theme = s(fd, 'default_theme', 10)
+    if (!['cyan', 'sand', 'sky'].includes(theme)) return { ok: false, error: 'Choose a valid theme.' }
+    const links = ['facebook_url', 'instagram_url', 'tiktok_url'].map((k) => [k, url(s(fd, k, 300))] as const)
+    if (links.some(([, v]) => v === null)) return { ok: false, error: 'Social links must start with https://' }
+    const email = s(fd, 'support_email', 120)
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Enter a valid support email.' }
+
+    const size_guide = SIZES.map((size) => ({
+      size,
+      chest: s(fd, `guide_${size}_chest`, 8),
+      length: s(fd, `guide_${size}_length`, 8),
+      shoulder: s(fd, `guide_${size}_shoulder`, 8),
+    }))
+
+    const update: Record<string, unknown> = {
+      store_name: s(fd, 'store_name', 60) || 'SnapKino',
+      tagline: s(fd, 'tagline', 140),
+      default_theme: theme,
+      support_phone: s(fd, 'support_phone', 20),
+      support_email: email,
+      ...Object.fromEntries(links),
+      size_guide,
+      return_policy: s(fd, 'return_policy', 8000),
+      privacy_policy: s(fd, 'privacy_policy', 8000),
+      terms: s(fd, 'terms', 8000),
+      updated_at: new Date().toISOString(),
+    }
+    const logo = await uploadImage(supabase, 'store-assets', fd.get('logo'), 'logo')
+    if (logo) update.logo_url = logo
+    if (bool(fd, 'remove_logo')) update.logo_url = null
+    const favicon = await uploadImage(supabase, 'store-assets', fd.get('favicon'), 'favicon')
+    if (favicon) update.favicon_url = favicon
+
+    const { error } = await supabase.from('store_settings').update(update).eq('id', 1)
+    if (error) return { ok: false, error: error.message }
+    revalidateStore()
+    return { ok: true, message: 'Store settings saved.' }
+  })
+}
+
+/* ---------------- Products ---------------- */
+
+export async function saveProduct(fd: FormData) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const id = s(fd, 'id', 36)
+    const name = s(fd, 'name', 120)
+    const slug = (s(fd, 'slug', 80) || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    const price = num(fd, 'price')
+    const compare = num(fd, 'compare_at_price')
+    const rail_order = num(fd, 'rail_order') ?? 0
+    if (!name) return { ok: false, error: 'Product name is required.' }
+    if (slug.length < 2) return { ok: false, error: 'Slug must be at least 2 characters.' }
+    if (price === null || Number.isNaN(price) || price < 0) return { ok: false, error: 'Enter a valid price in BDT.' }
+    if (compare !== null && (Number.isNaN(compare) || compare < 0)) return { ok: false, error: 'Compare-at price must be a positive number.' }
+    if (!Number.isInteger(rail_order)) return { ok: false, error: 'Rail order must be a whole number.' }
+
+    const colors = s(fd, 'colors', 600)
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean)
+      .map((c) => {
+        const [n, hex] = c.split(':').map((x) => x.trim())
+        return { name: n.slice(0, 30), hex: /^#[0-9a-fA-F]{6}$/.test(hex ?? '') ? hex : '#999999' }
+      })
+      .slice(0, 8)
+
+    const stock: Record<string, number> = {}
+    for (const size of SIZES) {
+      const v = num(fd, `stock_${size}`) ?? 0
+      if (Number.isNaN(v) || v < 0 || !Number.isInteger(v) || v > 100000) return { ok: false, error: `Stock for ${size} must be a whole number of 0 or more.` }
+      stock[size] = v
+    }
+
+    const front = await uploadImage(supabase, 'product-images', fd.get('front_image'), slug)
+    const back = await uploadImage(supabase, 'product-images', fd.get('back_image'), slug)
+
+    const record: Record<string, unknown> = {
+      name,
+      slug,
+      category: s(fd, 'category', 40) || 'Shirts',
+      description: s(fd, 'description', 2000),
+      fit_notes: s(fd, 'fit_notes', 500),
+      price,
+      compare_at_price: compare,
+      colors,
+      show_on_rail: bool(fd, 'show_on_rail'),
+      rail_order,
+      is_active: bool(fd, 'is_active'),
+      updated_at: new Date().toISOString(),
+    }
+    if (front) record.front_image_url = front
+    if (back) record.back_image_url = back
+
+    let productId = id
+    if (id) {
+      const { error } = await supabase.from('products').update(record).eq('id', id)
+      if (error) return { ok: false, error: error.code === '23505' ? 'That slug is already used by another product.' : error.message }
+    } else {
+      const { data, error } = await supabase.from('products').insert(record).select('id').single()
+      if (error) return { ok: false, error: error.code === '23505' ? 'That slug is already used by another product.' : error.message }
+      productId = data.id
+    }
+
+    const { error: vErr } = await supabase
+      .from('product_variants')
+      .upsert(SIZES.map((size) => ({ product_id: productId, size, stock: stock[size] })), { onConflict: 'product_id,size' })
+    if (vErr) return { ok: false, error: `Product saved but stock failed: ${vErr.message}` }
+
+    revalidateStore()
+    return { ok: true, message: id ? 'Product updated.' : 'Product created.' }
+  })
+}
+
+export async function deleteProduct(id: string) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const { error } = await supabase.from('products').delete().eq('id', id)
+    if (error) return { ok: false, error: error.message }
+    revalidateStore()
+    return { ok: true, message: 'Product deleted.' }
+  })
+}
+
+export async function toggleRail(id: string, show: boolean) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const { error } = await supabase.from('products').update({ show_on_rail: show }).eq('id', id)
+    if (error) return { ok: false, error: error.message }
+    revalidateStore()
+    return { ok: true }
+  })
+}
+
+/* ---------------- Lookbook ---------------- */
+
+export async function saveLookbookItem(fd: FormData) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const id = s(fd, 'id', 36)
+    const title = s(fd, 'title', 100)
+    const link = url(s(fd, 'link_url', 300))
+    const order = num(fd, 'display_order') ?? 0
+    if (!title) return { ok: false, error: 'Title is required.' }
+    if (link === null) return { ok: false, error: 'Link must start with https://, / or #.' }
+    if (!Number.isInteger(order)) return { ok: false, error: 'Display order must be a whole number.' }
+    const record: Record<string, unknown> = {
+      title,
+      subtitle: s(fd, 'subtitle', 200),
+      link_url: link || null,
+      display_order: order,
+      is_active: bool(fd, 'is_active'),
+    }
+    const image = await uploadImage(supabase, 'store-assets', fd.get('image'), 'lookbook')
+    if (image) record.image_url = image
+    const { error } = id
+      ? await supabase.from('lookbook_items').update(record).eq('id', id)
+      : await supabase.from('lookbook_items').insert(record)
+    if (error) return { ok: false, error: error.message }
+    revalidateStore()
+    return { ok: true, message: id ? 'Lookbook card updated.' : 'Lookbook card added.' }
+  })
+}
+
+export async function deleteLookbookItem(id: string) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const { error } = await supabase.from('lookbook_items').delete().eq('id', id)
+    if (error) return { ok: false, error: error.message }
+    revalidateStore()
+    return { ok: true, message: 'Card removed.' }
+  })
+}
+
+/* ---------------- Orders ---------------- */
+
+export async function updateOrder(fd: FormData) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const id = s(fd, 'id', 36)
+    const status = s(fd, 'status', 20) as OrderStatus
+    if (!ORDER_STATUSES.includes(status)) return { ok: false, error: 'Invalid status.' }
+
+    if (status === 'cancelled') {
+      const { error } = await supabase.rpc('cancel_order', { p_order_id: id })
+      if (error) return { ok: false, error: error.message }
+    }
+
+    const { error } = await supabase
+      .from('orders')
+      .update({
+        ...(status !== 'cancelled' && { status }),
+        courier_name: s(fd, 'courier_name', 60),
+        courier_tracking_id: s(fd, 'courier_tracking_id', 80),
+        tracking_note: s(fd, 'tracking_note', 500),
+        admin_note: s(fd, 'admin_note', 1000),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+    if (error) return { ok: false, error: error.message }
+    revalidatePath('/admin')
+    return { ok: true, message: 'Order updated.' }
+  })
+}
+
+export async function setPaymentVerification(id: string, verdict: 'verified' | 'rejected') {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const { data: order, error: readErr } = await supabase.from('orders').select('status, trx_id').eq('id', id).single()
+    if (readErr || !order) return { ok: false, error: 'Order not found.' }
+    if (!order.trx_id) return { ok: false, error: 'This order has no TrxID to verify.' }
+    const { error } = await supabase
+      .from('orders')
+      .update({
+        payment_status: verdict,
+        ...(verdict === 'verified' && order.status === 'pending' && { status: 'payment_verified' }),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+    if (error) return { ok: false, error: error.message }
+    revalidatePath('/admin')
+    return { ok: true, message: verdict === 'verified' ? 'Payment verified.' : 'TrxID rejected.' }
+  })
+}
+
+/* ---------------- Payments, shipping, coupons ---------------- */
+
+export async function savePaymentMethod(fd: FormData) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const code = s(fd, 'code', 10)
+    if (!['bkash', 'nagad', 'cod', 'card'].includes(code)) return { ok: false, error: 'Unknown payment method.' }
+    const account_number = s(fd, 'account_number', 20)
+    if ((code === 'bkash' || code === 'nagad') && account_number && !BD_PHONE_REGEX.test(account_number)) {
+      return { ok: false, error: 'Wallet number must be 11 digits starting with 01.' }
+    }
+    const { error } = await supabase
+      .from('payment_methods')
+      .update({
+        label: s(fd, 'label', 40) || code,
+        enabled: bool(fd, 'enabled'),
+        account_number,
+        account_type: s(fd, 'account_type', 20),
+        instructions: s(fd, 'instructions', 500),
+        api_enabled: bool(fd, 'api_enabled'),
+      })
+      .eq('code', code)
+    if (error) return { ok: false, error: error.message }
+    revalidateStore()
+    return { ok: true, message: 'Payment method saved.' }
+  })
+}
+
+export async function saveShipping(fd: FormData) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const codes = fd.getAll('zone_code').map(String)
+    for (const code of codes) {
+      const fee = num(fd, `fee_${code}`)
+      if (fee === null || Number.isNaN(fee) || fee < 0) return { ok: false, error: `Enter a valid fee for ${code}.` }
+      const { error } = await supabase
+        .from('shipping_zones')
+        .update({ fee, eta: s(fd, `eta_${code}`, 40), enabled: bool(fd, `enabled_${code}`) })
+        .eq('code', code)
+      if (error) return { ok: false, error: error.message }
+    }
+    const threshold = num(fd, 'free_delivery_threshold') ?? 0
+    if (Number.isNaN(threshold) || threshold < 0) return { ok: false, error: 'Free-delivery threshold must be 0 or more (0 disables it).' }
+    const { error } = await supabase.from('store_settings').update({ free_delivery_threshold: threshold }).eq('id', 1)
+    if (error) return { ok: false, error: error.message }
+    revalidateStore()
+    return { ok: true, message: 'Shipping saved.' }
+  })
+}
+
+export async function createCoupon(fd: FormData) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const code = s(fd, 'code', 32).toUpperCase()
+    const type = s(fd, 'discount_type', 10)
+    const value = num(fd, 'value')
+    const min = num(fd, 'min_subtotal') ?? 0
+    const max = num(fd, 'max_discount')
+    const limit = num(fd, 'usage_limit')
+    const expires = s(fd, 'expires_at', 30)
+    if (!/^[A-Z0-9_-]{3,32}$/.test(code)) return { ok: false, error: 'Code must be 3-32 letters, numbers, - or _.' }
+    if (!['percent', 'fixed'].includes(type)) return { ok: false, error: 'Choose percent or fixed.' }
+    if (value === null || Number.isNaN(value) || value <= 0 || (type === 'percent' && value > 100)) return { ok: false, error: 'Enter a valid discount value.' }
+    if (Number.isNaN(min) || min < 0) return { ok: false, error: 'Minimum subtotal must be 0 or more.' }
+    if (max !== null && (Number.isNaN(max) || max <= 0)) return { ok: false, error: 'Max discount must be positive.' }
+    if (limit !== null && (Number.isNaN(limit) || limit < 1 || !Number.isInteger(limit))) return { ok: false, error: 'Usage limit must be a whole number.' }
+    const { error } = await supabase.from('coupons').insert({
+      code,
+      discount_type: type,
+      value,
+      min_subtotal: min,
+      max_discount: max,
+      usage_limit: limit,
+      expires_at: expires ? new Date(expires).toISOString() : null,
+    })
+    if (error) return { ok: false, error: error.code === '23505' ? 'That coupon code already exists.' : error.message }
+    revalidatePath('/admin/payments')
+    return { ok: true, message: `Coupon ${code} created.` }
+  })
+}
+
+export async function toggleCoupon(id: string, active: boolean) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const { error } = await supabase.from('coupons').update({ is_active: active }).eq('id', id)
+    if (error) return { ok: false, error: error.message }
+    revalidatePath('/admin/payments')
+    return { ok: true }
+  })
+}
+
+export async function deleteCoupon(id: string) {
+  return guarded(async () => {
+    const { supabase } = await requireAdmin()
+    const { error } = await supabase.from('coupons').delete().eq('id', id)
+    if (error) return { ok: false, error: error.message }
+    revalidatePath('/admin/payments')
+    return { ok: true, message: 'Coupon deleted.' }
+  })
+}
