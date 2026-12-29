@@ -7,7 +7,7 @@ import { formatBDT } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Product } from '@/lib/types'
 
-export function GarmentRail({ products }: { products: Product[] }) {
+export function GarmentRail({ products, storeName, logoUrl }: { products: Product[]; storeName: string; logoUrl: string | null }) {
   const { open } = useQuickView()
   const [active, setActive] = useState(0)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -23,15 +23,22 @@ export function GarmentRail({ products }: { products: Product[] }) {
   }
 
   return (
-    <div className="relative">
-      {/* The chrome rail bar */}
-      <div aria-hidden className="absolute inset-x-0 top-3 z-10 mx-2 h-2.5 rounded-full bg-gradient-to-b from-card via-muted-foreground/60 to-foreground/70 shadow-md" />
-      <div aria-hidden className="absolute top-0 left-4 z-10 h-8 w-2 rounded-b bg-foreground/70" />
-      <div aria-hidden className="absolute top-0 right-4 z-10 h-8 w-2 rounded-b bg-foreground/70" />
+    <div className="water relative overflow-hidden py-6">
+      {/* Watermark behind the garments */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center opacity-20">
+        {logoUrl ? (
+          <img src={logoUrl} alt="" className="w-2/3 max-w-md" />
+        ) : (
+          <span className="grid size-72 place-items-center rounded-full border-8 border-current font-display text-9xl font-extrabold">{storeName.slice(0, 1)}</span>
+        )}
+      </div>
+      <div aria-hidden className="absolute inset-x-0 top-9 z-10 mx-2 h-2.5 rounded-full bg-gradient-to-b from-card via-muted-foreground/60 to-foreground/70 shadow-md" />
+      <div aria-hidden className="absolute top-6 left-4 z-10 h-8 w-2 rounded-b bg-foreground/70" />
+      <div aria-hidden className="absolute top-6 right-4 z-10 h-8 w-2 rounded-b bg-foreground/70" />
 
       <ul
         aria-label="Garment rail"
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pt-3 pb-6 [scrollbar-width:none] md:gap-6 md:px-10 [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pt-3 pb-6 [scrollbar-width:none] md:gap-6 md:px-10 [&::-webkit-scrollbar]:hidden"
       >
         {products.map((p, i) => {
           const soldOut = p.product_variants.every((v) => v.stock <= 0)
@@ -58,7 +65,7 @@ export function GarmentRail({ products }: { products: Product[] }) {
                 </svg>
                 <div
                   className={cn(
-                    'animate-sway relative w-44 overflow-hidden rounded-2xl border-2 bg-card shadow-lg transition-all md:w-56',
+                    'animate-sway relative w-44 overflow-hidden rounded-t-[2.5rem] rounded-b-xl border-2 bg-card shadow-2xl transition md:w-60',
                     active === i ? 'border-primary shadow-xl' : 'border-transparent',
                     'group-hover:-translate-y-1 group-focus-visible:ring-4 group-focus-visible:ring-ring/50',
                   )}
@@ -71,10 +78,10 @@ export function GarmentRail({ products }: { products: Product[] }) {
                     </span>
                   )}
                 </div>
-                <span className="mt-3 rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-foreground shadow">
+                <span className="glass -mt-5 z-20 rotate-[-3deg] rounded-lg border px-3 py-1 text-sm font-bold shadow-lg">
                   {formatBDT(p.price)}
                 </span>
-                <span className="mt-1.5 text-sm font-medium">{p.name}</span>
+                <span className="glass mt-2 rounded-full px-3 py-0.5 text-sm font-medium">{p.name}</span>
               </button>
             </li>
           )

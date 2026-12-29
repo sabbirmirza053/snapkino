@@ -64,13 +64,13 @@ export function QuickViewModal({
 
   return (
     <Dialog open={!!product} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto p-0 sm:max-w-3xl">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto p-0 sm:max-w-3xl md:[&>[data-slot=dialog-close]]:text-white">
         <div className="grid md:grid-cols-2">
-          <div className="relative bg-secondary">
+          <div className="relative bg-[radial-gradient(circle_at_50%_30%,var(--bg-surface),var(--border-subtle))]">
             <img
               src={image || '/placeholder.svg'}
               alt={`${product.name}, ${side} view`}
-              className="aspect-[4/5] w-full object-cover md:h-full"
+              className="aspect-[4/5] w-full object-contain md:h-full"
             />
             {product.back_image_url && (
               <div role="tablist" aria-label="Garment view" className="glass absolute bottom-3 left-1/2 flex -translate-x-1/2 rounded-full p-1">
@@ -93,7 +93,7 @@ export function QuickViewModal({
             )}
           </div>
 
-          <div className="flex flex-col gap-5 p-5 md:p-6">
+          <div className="inspector flex flex-col gap-5 bg-background p-5 text-foreground md:p-6">
             <div className="flex flex-col gap-1 pr-6">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{product.category}</p>
               <DialogTitle className="font-display text-2xl font-bold text-balance">{product.name}</DialogTitle>
@@ -232,7 +232,7 @@ export function QuickViewModal({
                 disabled={allOut || !size || selectedStock <= 0}
                 className="flex-1 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {allOut ? 'Out of Stock' : `Add to Bag · ${formatBDT(product.price * qty)}`}
+                {allOut ? 'Out of Stock' : `Add to bag, ${formatBDT(product.price * qty)}`}
               </button>
             </div>
           </div>

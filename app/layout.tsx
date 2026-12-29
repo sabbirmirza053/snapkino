@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Geist } from 'next/font/google'
 import { Toaster } from '@/components/ui/sonner'
 import { getStoreSettings } from '@/lib/data'
+import { THEMES } from '@/lib/themes'
 import './globals.css'
 
 const heading = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-heading', display: 'swap' })
@@ -20,10 +21,13 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export const viewport: Viewport = {
-  themeColor: '#e3f6f7',
-  width: 'device-width',
-  initialScale: 1,
+export async function generateViewport(): Promise<Viewport> {
+  const { default_theme } = await getStoreSettings()
+  return {
+    themeColor: THEMES.find((t) => t.code === default_theme)?.themeColor,
+    width: 'device-width',
+    initialScale: 1,
+  }
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

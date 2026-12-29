@@ -59,6 +59,9 @@ export function CollectionGrid({ products }: { products: Product[] }) {
                       </span>
                     )
                   )}
+                  {!soldOut && (
+                    <span className="glass absolute inset-x-2 bottom-2 rounded-full py-1.5 text-center text-xs font-semibold">Quick add</span>
+                  )}
                 </div>
                 <div className="flex flex-col gap-0.5 px-1">
                   <span className="text-sm font-semibold leading-tight">{p.name}</span>

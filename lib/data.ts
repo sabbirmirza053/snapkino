@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import type { LookbookItem, PaymentMethod, Product, ShippingZone, StoreSettings } from '@/lib/types'
 import { SIZES } from '@/lib/types'
+import { toTheme } from '@/lib/themes'
 
 const FALLBACK_SETTINGS: StoreSettings = {
   store_name: 'SnapKino',
@@ -42,6 +43,7 @@ export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
   return {
     ...FALLBACK_SETTINGS,
     ...data,
+    default_theme: toTheme(data.default_theme),
     free_delivery_threshold: Number(data.free_delivery_threshold),
     size_guide: Array.isArray(data.size_guide) ? data.size_guide : [],
   }

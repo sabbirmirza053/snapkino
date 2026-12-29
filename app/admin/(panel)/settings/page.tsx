@@ -1,4 +1,5 @@
-import { ActionForm, Checkbox, FieldLabel, SubmitButton, adminInput } from '@/components/admin/action-form'
+import { ActionForm, Checkbox, SubmitButton } from '@/components/admin/action-form'
+import { ThemePicker } from '@/components/admin/theme-picker'
 import { Area, Field, PageHeader, card } from '@/components/admin/ui'
 import { saveSettings } from '@/lib/admin/actions'
 import { requirePage } from '@/lib/auth'
@@ -14,13 +15,7 @@ export default async function SettingsPage() {
       <ActionForm action={saveSettings} className={`${card} grid gap-3 md:grid-cols-2`}>
         <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
         <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
-        <FieldLabel label="Theme" htmlFor="theme">
-          <select id="theme" name="default_theme" defaultValue={s.default_theme} className={adminInput}>
-            <option value="cyan">Cyan</option>
-            <option value="sand">Sand</option>
-            <option value="sky">Sky</option>
-          </select>
-        </FieldLabel>
+        <ThemePicker saved={s.default_theme} />
         <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
         <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
         <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />

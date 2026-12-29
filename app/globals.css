@@ -51,100 +51,135 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Cyan Checkerboard Glow (default): pool tiles, deep lagoon ink, coral float accent */
 :root,
 [data-theme='cyan'] {
   color-scheme: light;
-  --background: #e3f6f7;
-  --foreground: #0d2a38;
-  --card: #f7fdfd;
-  --card-foreground: #0d2a38;
-  --popover: #f7fdfd;
-  --popover-foreground: #0d2a38;
+  --bg-primary: #e3f6f7;
+  --bg-surface: #f7fdfd;
+  --text-primary: #0d2a38;
+  --text-muted: #3d5f6b;
   --primary: #0b6f79;
-  --primary-foreground: #f7fdfd;
-  --secondary: #c9edef;
-  --secondary-foreground: #0d2a38;
-  --muted: #d4f0f1;
-  --muted-foreground: #3d5f6b;
-  --accent: #ee6b4d;
-  --accent-foreground: #f7fdfd;
+  --on-primary: #ffffff;
+  --accent: #c2452b;
+  --pill-bg: #ffffff;
+  --border-subtle: #a9d9dd;
+  --rail-backdrop: #5fc8d0;
+  --overlay-tint: #073b4c;
+}
+[data-theme='obsidian'] {
+  color-scheme: dark;
+  --bg-primary: #0c0f14;
+  --bg-surface: #161b23;
+  --text-primary: #f2f4f7;
+  --text-muted: #a3adbb;
+  --primary: #7dd3fc;
+  --on-primary: #08131c;
+  --accent: #fbbf24;
+  --pill-bg: #232a35;
+  --border-subtle: #303947;
+  --rail-backdrop: #122c3d;
+  --overlay-tint: #000000;
+}
+[data-theme='sand'] {
+  color-scheme: light;
+  --bg-primary: #f1e7d6;
+  --bg-surface: #fbf6ee;
+  --text-primary: #2b2420;
+  --text-muted: #65584c;
+  --primary: #0b5f68;
+  --on-primary: #ffffff;
+  --accent: #b4472a;
+  --pill-bg: #fffaf2;
+  --border-subtle: #d8c6a8;
+  --rail-backdrop: #d9bd8f;
+  --overlay-tint: #3a2c1c;
+}
+[data-theme='forest'] {
+  color-scheme: light;
+  --bg-primary: #e7eee6;
+  --bg-surface: #f8fbf6;
+  --text-primary: #17291f;
+  --text-muted: #4a5f50;
+  --primary: #24573d;
+  --on-primary: #ffffff;
+  --accent: #9a4f12;
+  --pill-bg: #ffffff;
+  --border-subtle: #bcd0bd;
+  --rail-backdrop: #7fa98a;
+  --overlay-tint: #0f2418;
+}
+[data-theme='terracotta'] {
+  color-scheme: light;
+  --bg-primary: #f6e6de;
+  --bg-surface: #fdf6f2;
+  --text-primary: #35170f;
+  --text-muted: #704b40;
+  --primary: #9c3d22;
+  --on-primary: #ffffff;
+  --accent: #1f6668;
+  --pill-bg: #fffaf7;
+  --border-subtle: #e3bfb1;
+  --rail-backdrop: #d28a6e;
+  --overlay-tint: #3d150a;
+}
+[data-theme='slate'] {
+  color-scheme: light;
+  --bg-primary: #eef0f3;
+  --bg-surface: #ffffff;
+  --text-primary: #171c24;
+  --text-muted: #525b69;
+  --primary: #2f3a4a;
+  --on-primary: #ffffff;
+  --accent: #b3341f;
+  --pill-bg: #ffffff;
+  --border-subtle: #cfd4dc;
+  --rail-backdrop: #aab4c3;
+  --overlay-tint: #10151d;
+}
+.inspector {
+  color-scheme: dark;
+  --bg-primary: color-mix(in oklab, var(--overlay-tint) 55%, #000);
+  --bg-surface: color-mix(in oklab, var(--overlay-tint) 70%, #111);
+  --text-primary: #f5f7fa;
+  --text-muted: #bcc6d0;
+  --primary: #f5f7fa;
+  --on-primary: #10151d;
+  --pill-bg: rgb(255 255 255 / 0.1);
+  --border-subtle: rgb(255 255 255 / 0.2);
+}
+:root, [data-theme], .inspector {
+  --radius: 0.875rem;
+  --background: var(--bg-primary);
+  --foreground: var(--text-primary);
+  --primary-foreground: var(--on-primary);
+  --accent-foreground: var(--bg-surface);
   --destructive: #c2362b;
   --success: #12805c;
-  --border: #b4dfe2;
-  --input: #b4dfe2;
-  --ring: #0b6f79;
-  --tile: #cdeef0;
-  --glow: rgba(64, 214, 224, 0.45);
-  --radius: 0.875rem;
-  --chart-1: #0b6f79;
-  --chart-2: #ee6b4d;
-  --chart-3: #3d5f6b;
-  --chart-4: #b4dfe2;
-  --chart-5: #0d2a38;
-  --sidebar: #f7fdfd;
-  --sidebar-foreground: #0d2a38;
-  --sidebar-primary: #0b6f79;
-  --sidebar-primary-foreground: #f7fdfd;
-  --sidebar-accent: #d4f0f1;
-  --sidebar-accent-foreground: #0d2a38;
-  --sidebar-border: #b4dfe2;
-  --sidebar-ring: #0b6f79;
-}
-
-/* Warm Sand: sun-baked deck, ink stays deep lagoon */
-[data-theme='sand'] {
-  --background: #f1e7d6;
-  --foreground: #2b2420;
-  --card: #fbf6ee;
-  --card-foreground: #2b2420;
-  --popover: #fbf6ee;
-  --popover-foreground: #2b2420;
-  --primary: #0b5f68;
-  --primary-foreground: #fbf6ee;
-  --secondary: #e6d8c0;
-  --secondary-foreground: #2b2420;
-  --muted: #eadfcb;
-  --muted-foreground: #65584c;
-  --accent: #d9603f;
-  --accent-foreground: #fbf6ee;
-  --border: #d8c6a8;
-  --input: #d8c6a8;
-  --ring: #0b5f68;
-  --tile: #e9dcc5;
-  --glow: rgba(240, 180, 110, 0.35);
-  --sidebar: #fbf6ee;
-  --sidebar-foreground: #2b2420;
-  --sidebar-accent: #eadfcb;
-  --sidebar-border: #d8c6a8;
-}
-
-/* Soft Sky: overcast morning blue */
-[data-theme='sky'] {
-  --background: #e8f0fa;
-  --foreground: #13233d;
-  --card: #f8fbff;
-  --card-foreground: #13233d;
-  --popover: #f8fbff;
-  --popover-foreground: #13233d;
-  --primary: #2a5fa3;
-  --primary-foreground: #f8fbff;
-  --secondary: #d5e3f5;
-  --secondary-foreground: #13233d;
-  --muted: #dbe6f5;
-  --muted-foreground: #44597a;
-  --accent: #e8664f;
-  --accent-foreground: #f8fbff;
-  --border: #bccfe8;
-  --input: #bccfe8;
-  --ring: #2a5fa3;
-  --tile: #dae6f6;
-  --glow: rgba(140, 190, 255, 0.4);
-  --sidebar: #f8fbff;
-  --sidebar-foreground: #13233d;
-  --sidebar-primary: #2a5fa3;
-  --sidebar-accent: #dbe6f5;
-  --sidebar-border: #bccfe8;
+  --border: var(--border-subtle);
+  --input: var(--border-subtle);
+  --ring: var(--primary);
+  --muted-foreground: var(--text-muted);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--text-primary);
+  --sidebar: var(--bg-surface);
+  --sidebar-foreground: var(--text-primary);
+  --secondary: color-mix(in oklab, var(--bg-primary) 85%, var(--border-subtle));
+  --muted: color-mix(in oklab, var(--bg-primary) 85%, var(--border-subtle));
+  --tile: color-mix(in oklab, var(--bg-primary) 85%, var(--border-subtle));
+  --sidebar-accent: color-mix(in oklab, var(--bg-primary) 85%, var(--border-subtle));
+  --secondary-foreground: var(--text-primary);
+  --sidebar-accent-foreground: var(--text-primary);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--on-primary);
+  --sidebar-border: var(--border-subtle);
+  --sidebar-ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--accent);
+  --chart-3: var(--text-muted);
+  --chart-4: var(--border-subtle);
+  --chart-5: var(--text-primary);
 }
 
 @layer base {
@@ -157,18 +192,25 @@
 }
 
 @utility backdrop-pool {
-  background-color: var(--background);
-  background-image:
-    radial-gradient(ellipse 70% 45% at 50% 0%, var(--glow), transparent 70%),
-    conic-gradient(var(--tile) 25%, transparent 0 50%, var(--tile) 0 75%, transparent 0);
-  background-size:
-    100% 100%,
-    56px 56px;
-  background-attachment: fixed;
+  background: radial-gradient(ellipse 70% 40% at 50% 0%, color-mix(in oklab, var(--rail-backdrop) 40%, transparent), transparent 70%), var(--bg-primary);
+}
+
+@utility water {
+  background:
+    repeating-radial-gradient(ellipse at 18% 30%, transparent 0 22px, rgb(255 255 255 / 0.18) 25px, transparent 30px 52px),
+    repeating-radial-gradient(ellipse at 82% 75%, transparent 0 30px, rgb(255 255 255 / 0.14) 33px, transparent 39px 68px),
+    linear-gradient(170deg, color-mix(in oklab, var(--rail-backdrop) 55%, var(--bg-surface)), var(--rail-backdrop));
+  animation: ripple 14s ease-in-out infinite alternate;
+}
+
+@keyframes ripple {
+  to {
+    background-position: 40px 18px, -36px -14px, 0 0;
+  }
 }
 
 @utility glass {
-  background-color: color-mix(in oklab, var(--card) 65%, transparent);
+  background-color: color-mix(in oklab, var(--pill-bg) 82%, transparent);
   backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
 }
@@ -206,12 +248,22 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-sway,
-  .animate-rail-in {
+  .animate-rail-in,
+  .water {
     animation: none;
   }
 }
 
 @media print {
+  :root,
+  [data-theme] {
+    color-scheme: light;
+    --bg-primary: #fff;
+    --bg-surface: #fff;
+    --text-primary: #000;
+    --text-muted: #444;
+    --border-subtle: #ccc;
+  }
   .no-print {
     display: none !important;
   }

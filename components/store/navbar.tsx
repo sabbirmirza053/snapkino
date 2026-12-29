@@ -2,27 +2,22 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { Menu, ShoppingBag, X } from 'lucide-react'
+import { Menu, PackageSearch, ShoppingBag, X } from 'lucide-react'
 import { useCart } from '@/components/store/cart-context'
-import { ThemeSwitcher } from '@/components/store/theme-switcher'
-import type { ThemeCode } from '@/lib/types'
 
 const NAV = [
-  { href: '/#overview', label: 'Overview' },
-  { href: '/#catalog', label: 'Catalog' },
-  { href: '/#pool-rail', label: 'Pool Rail' },
+  { href: '/#pool-rail', label: 'Rail' },
+  { href: '/#catalog', label: 'Shop' },
   { href: '/#lookbook', label: 'Lookbook' },
-  { href: '/track-order', label: 'Track Order' },
+  { href: '/track-order', label: 'Track order' },
 ]
 
 export function Navbar({
   storeName,
   logoUrl,
-  defaultTheme,
 }: {
   storeName: string
   logoUrl: string | null
-  defaultTheme: ThemeCode
 }) {
   const { count, setOpen } = useCart()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -31,7 +26,7 @@ export function Navbar({
     <header className="no-print sticky top-0 z-40 px-3 pt-3">
       <nav
         aria-label="Main"
-        className="glass mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-2xl border border-border/70 px-3 py-2 shadow-sm md:px-5"
+        className="glass mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full border px-3 py-1.5 shadow-md md:px-5"
       >
         <Link href="/" className="flex items-center gap-2" aria-label={`${storeName} home`}>
           {logoUrl ? (
@@ -58,9 +53,9 @@ export function Navbar({
         </ul>
 
         <div className="flex items-center gap-3">
-          <div className="hidden sm:block">
-            <ThemeSwitcher defaultTheme={defaultTheme} />
-          </div>
+          <Link href="/track-order" aria-label="Track order" className="hidden rounded-full p-2 hover:bg-secondary sm:block">
+            <PackageSearch className="size-5" />
+          </Link>
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -100,10 +95,6 @@ export function Navbar({
               {item.label}
             </Link>
           ))}
-          <div className="flex items-center justify-between px-3 pt-2 sm:hidden">
-            <span className="text-sm text-muted-foreground">Backdrop</span>
-            <ThemeSwitcher defaultTheme={defaultTheme} />
-          </div>
         </div>
       )}
     </header>

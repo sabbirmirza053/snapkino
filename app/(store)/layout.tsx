@@ -11,7 +11,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <CartProvider>
       <QuickViewProvider sizeGuide={settings.size_guide}>
         <div className="backdrop-pool flex min-h-dvh flex-col">
-          <Navbar storeName={settings.store_name} logoUrl={settings.logo_url} defaultTheme={settings.default_theme} />
+          <Navbar storeName={settings.store_name} logoUrl={settings.logo_url} />
           <main className="flex-1">{children}</main>
           <Footer settings={settings} />
         </div>
