@@ -26,6 +26,10 @@ as $$
   select exists (
     select 1 from public.profiles p
     where p.id = auth.uid() and p.role = 'admin'
+  )
+  or exists (
+    select 1 from auth.users u
+    where u.id = auth.uid() and u.raw_app_meta_data ->> 'role' = 'admin'
   );
 $$;
 
