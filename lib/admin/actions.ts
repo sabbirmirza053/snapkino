@@ -1,6 +1,5 @@
 'use server'
 
-import { THEMES } from '@/lib/themes'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { AdminAuthError, requireAdmin } from '@/lib/auth'
@@ -66,8 +65,8 @@ export async function signOutAction() {
 export async function saveSettings(fd: FormData) {
   return guarded(async () => {
     const { supabase } = await requireAdmin()
-    const theme = s(fd, 'default_theme', 20)
-    if (!THEMES.some((t) => t.code === theme)) return { ok: false, error: 'Choose a valid theme.' }
+    const theme = s(fd, 'default_theme', 10)
+    if (!['cyan', 'sand', 'sky'].includes(theme)) return { ok: false, error: 'Choose a valid theme.' }
     const links = ['facebook_url', 'instagram_url', 'tiktok_url'].map((k) => [k, url(s(fd, k, 300))] as const)
     if (links.some(([, v]) => v === null)) return { ok: false, error: 'Social links must start with https://' }
     const email = s(fd, 'support_email', 120)
@@ -99,16 +98,9 @@ export async function saveSettings(fd: FormData) {
     const favicon = await uploadImage(supabase, 'store-assets', fd.get('favicon'), 'favicon')
     if (favicon) update.favicon_url = favicon
 
-    let { error } = await supabase.from('store_settings').update(update).eq('id', 1)
-    // Theme migration not run yet: keep the old theme and still save everything else.
-    const themeBlocked = error?.code === '23514' && error.message.includes('default_theme')
-    if (themeBlocked) {
-      delete update.default_theme
-      ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
-    }
+    const { error } = await supabase.from('store_settings').update(update).eq('id', 1)
     if (error) return { ok: false, error: error.message }
     revalidateStore()
-    if (themeBlocked) return { ok: false, error: 'Other settings saved. To use this theme, run supabase/migrate-themes-activity.sql first.' }
     return { ok: true, message: 'Store settings saved.' }
   })
 }
