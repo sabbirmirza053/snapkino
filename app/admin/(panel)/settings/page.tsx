@@ -1,40 +1,54 @@
-import { ActionForm, Checkbox, SubmitButton } from '@/components/admin/action-form'
-import { Field } from '@/components/admin/field'
+import { ActionForm, Checkbox, FieldLabel, SubmitButton, adminInput } from '@/components/admin/action-form'
+import { Area, Field, PageHeader, card } from '@/components/admin/ui'
 import { saveSettings } from '@/lib/admin/actions'
-import { requireAdmin } from '@/lib/auth'
-import { SIZES, type StoreSettings } from '@/lib/types'
+import { requirePage } from '@/lib/auth'
+import { getStoreSettings } from '@/lib/data'
+import { SIZES } from '@/lib/types'
 
 export default async function SettingsPage() {
-  const { supabase } = await requireAdmin()
-  const { data, error } = await supabase.from('store_settings').select('*').eq('id', 1).single()
-  if (error) return <p className="text-sm text-destructive">Could not load settings: {error.message}</p>
-  const s = data as StoreSettings
+  await requirePage()
+  const s = await getStoreSettings()
   return (
-    <ActionForm action={saveSettings} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2">
-      <h1 className="font-display text-2xl font-bold sm:col-span-2">Store Settings</h1>
-      <Field label="Store name" name="store_name" value={s.store_name} />
-      <Field label="Tagline" name="tagline" value={s.tagline} />
-      <Field label="Logo (max 2 MB)" name="logo" type="file" />
-      <Field label="Favicon" name="favicon" type="file" />
-      <Checkbox id="remove_logo" name="remove_logo" label="Remove current logo" />
-      <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">Default backdrop
-        <select name="default_theme" defaultValue={s.default_theme} className="rounded-lg border bg-card px-3 py-2 text-sm text-foreground">
-          <option value="cyan">Cyan Checkerboard Glow</option><option value="sand">Warm Sand</option><option value="sky">Soft Sky</option>
-        </select>
-      </label>
-      {(['support_phone', 'support_email', 'facebook_url', 'instagram_url', 'tiktok_url'] as const).map((k) => (
-        <Field key={k} label={k.replace(/_/g, ' ')} name={k} value={s[k]} />
-      ))}
-      {SIZES.map((size) => {
-        const row = s.size_guide?.find((r) => r.size === size)
-        return (['chest', 'length', 'shoulder'] as const).map((k) => (
-          <Field key={size + k} label={`Size ${size} ${k}`} name={`guide_${size}_${k}`} value={row?.[k]} />
-        ))
-      })}
-      <Field label="Return / Refund policy" name="return_policy" area value={s.return_policy} />
-      <Field label="Privacy policy" name="privacy_policy" area value={s.privacy_policy} />
-      <Field label="Terms" name="terms" area value={s.terms} />
-      <SubmitButton className="sm:col-span-2">Save settings</SubmitButton>
-    </ActionForm>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Store Settings" hint="Branding, contacts, size guide and policies." />
+      <ActionForm action={saveSettings} className={`${card} grid gap-3 md:grid-cols-2`}>
+        <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
+        <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
+        <FieldLabel label="Theme" htmlFor="theme">
+          <select id="theme" name="default_theme" defaultValue={s.default_theme} className={adminInput}>
+            <option value="cyan">Cyan</option>
+            <option value="sand">Sand</option>
+            <option value="sky">Sky</option>
+          </select>
+        </FieldLabel>
+        <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
+        <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
+        <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />
+        <Field id="instagram_url" name="instagram_url" label="Instagram URL" value={s.instagram_url} />
+        <Field id="tiktok_url" name="tiktok_url" label="TikTok URL" value={s.tiktok_url} />
+        <Field id="logo" name="logo" label="Logo (max 2 MB)" type="file" />
+        <Field id="favicon" name="favicon" label="Favicon" type="file" />
+        <Checkbox id="remove_logo" name="remove_logo" label="Remove current logo" />
+        <div className="flex flex-col gap-2 md:col-span-2">
+          <h2 className="font-semibold">Size guide</h2>
+          {SIZES.map((size) => {
+            const row = s.size_guide.find((r) => r.size === size)
+            return (
+              <div key={size} className="grid grid-cols-3 gap-2">
+                <Field id={`${size}c`} name={`guide_${size}_chest`} label={`${size} chest`} value={row?.chest} />
+                <Field id={`${size}l`} name={`guide_${size}_length`} label={`${size} length`} value={row?.length} />
+                <Field id={`${size}s`} name={`guide_${size}_shoulder`} label={`${size} shoulder`} value={row?.shoulder} />
+              </div>
+            )
+          })}
+        </div>
+        <div className="flex flex-col gap-3 md:col-span-2">
+          <Area id="return_policy" name="return_policy" label="Return policy" value={s.return_policy} rows={6} />
+          <Area id="privacy_policy" name="privacy_policy" label="Privacy policy" value={s.privacy_policy} rows={6} />
+          <Area id="terms" name="terms" label="Terms" value={s.terms} rows={6} />
+        </div>
+        <SubmitButton className="justify-self-start">Save settings</SubmitButton>
+      </ActionForm>
+    </div>
   )
 }

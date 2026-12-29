@@ -14,7 +14,7 @@ async function guarded(fn: () => Promise<ActionResult>): Promise<ActionResult> {
   try {
     return await fn()
   } catch (e) {
-    if (e instanceof AdminAuthError) return { ok: false, error: 'Admin access required. Sign out and sign in again.' }
+    if (e instanceof AdminAuthError) return { ok: false, error: 'You do not have permission for this. Sign out and sign in again if your role changed.' }
     if (e instanceof UploadError) return { ok: false, error: e.message }
     console.error('[snapkino] admin action failed:', e)
     return { ok: false, error: e instanceof Error ? e.message : 'Something went wrong.' }
@@ -109,7 +109,7 @@ export async function saveSettings(fd: FormData) {
 
 export async function saveProduct(fd: FormData) {
   return guarded(async () => {
-    const { supabase } = await requireAdmin()
+    const { supabase } = await requireAdmin(['admin', 'manager'])
     const id = s(fd, 'id', 36)
     const name = s(fd, 'name', 120)
     const slug = (s(fd, 'slug', 80) || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -169,10 +169,32 @@ export async function saveProduct(fd: FormData) {
       productId = data.id
     }
 
-    const { error: vErr } = await supabase
-      .from('product_variants')
-      .upsert(SIZES.map((size) => ({ product_id: productId, size, stock: stock[size] })), { onConflict: 'product_id,size' })
-    if (vErr) return { ok: false, error: `Product saved but stock failed: ${vErr.message}` }
+    // Orders may have reduced stock since this form was opened. Only write the sizes the
+    // user actually changed, and only if the database still holds the value they saw.
+    const conflicts: string[] = []
+    for (const size of SIZES) {
+      const seen = id ? num(fd, `orig_stock_${size}`) : null
+      if (seen !== null && seen === stock[size]) continue
+      const row = { product_id: productId, size, stock: stock[size] }
+      if (seen === null) {
+        const { error: vErr } = await supabase.from('product_variants').upsert(row, { onConflict: 'product_id,size' })
+        if (vErr) return { ok: false, error: `Product saved but stock failed: ${vErr.message}` }
+      } else {
+        const { data, error: vErr } = await supabase
+          .from('product_variants')
+          .update({ stock: stock[size] })
+          .eq('product_id', productId)
+          .eq('size', size)
+          .eq('stock', seen)
+          .select('id')
+        if (vErr) return { ok: false, error: `Product saved but stock failed: ${vErr.message}` }
+        if (!data?.length) conflicts.push(size)
+      }
+    }
+    if (conflicts.length) {
+      revalidateStore()
+      return { ok: false, error: `Product saved, but stock for ${conflicts.join(', ')} was NOT changed because it changed while you were editing. Check the new number and save again.` }
+    }
 
     revalidateStore()
     return { ok: true, message: id ? 'Product updated.' : 'Product created.' }
@@ -181,7 +203,7 @@ export async function saveProduct(fd: FormData) {
 
 export async function deleteProduct(id: string) {
   return guarded(async () => {
-    const { supabase } = await requireAdmin()
+    const { supabase } = await requireAdmin(['admin', 'manager'])
     const { error } = await supabase.from('products').delete().eq('id', id)
     if (error) return { ok: false, error: error.message }
     revalidateStore()
@@ -191,7 +213,7 @@ export async function deleteProduct(id: string) {
 
 export async function toggleRail(id: string, show: boolean) {
   return guarded(async () => {
-    const { supabase } = await requireAdmin()
+    const { supabase } = await requireAdmin(['admin', 'manager'])
     const { error } = await supabase.from('products').update({ show_on_rail: show }).eq('id', id)
     if (error) return { ok: false, error: error.message }
     revalidateStore()
@@ -203,7 +225,7 @@ export async function toggleRail(id: string, show: boolean) {
 
 export async function saveLookbookItem(fd: FormData) {
   return guarded(async () => {
-    const { supabase } = await requireAdmin()
+    const { supabase } = await requireAdmin(['admin', 'manager'])
     const id = s(fd, 'id', 36)
     const title = s(fd, 'title', 100)
     const link = url(s(fd, 'link_url', 300))
@@ -231,7 +253,7 @@ export async function saveLookbookItem(fd: FormData) {
 
 export async function deleteLookbookItem(id: string) {
   return guarded(async () => {
-    const { supabase } = await requireAdmin()
+    const { supabase } = await requireAdmin(['admin', 'manager'])
     const { error } = await supabase.from('lookbook_items').delete().eq('id', id)
     if (error) return { ok: false, error: error.message }
     revalidateStore()
@@ -241,16 +263,24 @@ export async function deleteLookbookItem(id: string) {
 
 /* ---------------- Orders ---------------- */
 
+function orderError(message: string) {
+  if (message.includes('PAYMENT_NOT_VERIFIED')) return 'Verify the payment before shipping this order.'
+  if (message.includes('TRX_DUPLICATE')) return 'This Transaction ID is already used by another order.'
+  if (message.includes('DELIVERED_CANNOT_CANCEL')) return 'A delivered order cannot be cancelled.'
+  if (message.includes('PAYMENT_REJECTED')) return 'This payment was rejected. Verify the payment before moving the order forward.'
+  return message
+}
+
 export async function updateOrder(fd: FormData) {
   return guarded(async () => {
-    const { supabase } = await requireAdmin()
+    const { supabase, role } = await requireAdmin(['admin', 'manager', 'packer'])
     const id = s(fd, 'id', 36)
     const status = s(fd, 'status', 20) as OrderStatus
     if (!ORDER_STATUSES.includes(status)) return { ok: false, error: 'Invalid status.' }
 
     if (status === 'cancelled') {
       const { error } = await supabase.rpc('cancel_order', { p_order_id: id })
-      if (error) return { ok: false, error: error.message }
+      if (error) return { ok: false, error: orderError(error.message) }
     }
 
     const { error } = await supabase
@@ -260,11 +290,11 @@ export async function updateOrder(fd: FormData) {
         courier_name: s(fd, 'courier_name', 60),
         courier_tracking_id: s(fd, 'courier_tracking_id', 80),
         tracking_note: s(fd, 'tracking_note', 500),
-        admin_note: s(fd, 'admin_note', 1000),
+        ...(role !== 'packer' && { admin_note: s(fd, 'admin_note', 1000) }),
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
-    if (error) return { ok: false, error: error.message }
+    if (error) return { ok: false, error: orderError(error.message) }
     revalidatePath('/admin')
     return { ok: true, message: 'Order updated.' }
   })
@@ -272,21 +302,27 @@ export async function updateOrder(fd: FormData) {
 
 export async function setPaymentVerification(id: string, verdict: 'verified' | 'rejected') {
   return guarded(async () => {
-    const { supabase } = await requireAdmin()
-    const { data: order, error: readErr } = await supabase.from('orders').select('status, trx_id').eq('id', id).single()
+    const { supabase } = await requireAdmin(['admin', 'manager'])
+    const { data: order, error: readErr } = await supabase.from('orders').select('status, trx_id, payment_method').eq('id', id).single()
     if (readErr || !order) return { ok: false, error: 'Order not found.' }
-    if (!order.trx_id) return { ok: false, error: 'This order has no TrxID to verify.' }
+    // Card payments are collected through a payment link, so they have no TrxID.
+    if (!order.trx_id && order.payment_method !== 'card') return { ok: false, error: 'This order has no payment to verify.' }
+    if (order.status === 'cancelled') return { ok: false, error: 'This order is cancelled.' }
+    if (verdict === 'rejected' && (order.status === 'shipped' || order.status === 'delivered')) {
+      return { ok: false, error: 'This order has already been shipped, so the payment cannot be rejected here.' }
+    }
     const { error } = await supabase
       .from('orders')
       .update({
         payment_status: verdict,
         ...(verdict === 'verified' && order.status === 'pending' && { status: 'payment_verified' }),
+        ...(verdict === 'rejected' && (order.status === 'payment_verified' || order.status === 'packed') && { status: 'pending' }),
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
-    if (error) return { ok: false, error: error.message }
+    if (error) return { ok: false, error: orderError(error.message) }
     revalidatePath('/admin')
-    return { ok: true, message: verdict === 'verified' ? 'Payment verified.' : 'TrxID rejected.' }
+    return { ok: true, message: verdict === 'verified' ? 'Payment verified.' : 'Payment rejected.' }
   })
 }
 
@@ -363,7 +399,8 @@ export async function createCoupon(fd: FormData) {
       min_subtotal: min,
       max_discount: max,
       usage_limit: limit,
-      expires_at: expires ? new Date(expires).toISOString() : null,
+      // A coupon stays valid until the end of the chosen day, Dhaka time.
+      expires_at: expires ? new Date(`${expires}T23:59:59+06:00`).toISOString() : null,
     })
     if (error) return { ok: false, error: error.code === '23505' ? 'That coupon code already exists.' : error.message }
     revalidatePath('/admin/payments')

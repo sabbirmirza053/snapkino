@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="flex min-h-dvh flex-col bg-secondary/60 md:flex-row">
-      <AdminNav email={status.email} />
+      <AdminNav email={status.email} role={status.role} />
       <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>
     </div>
   )

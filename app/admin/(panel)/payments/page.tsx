@@ -1,68 +1,82 @@
-import { ActionForm, Checkbox, SubmitButton } from '@/components/admin/action-form'
-import { Field } from '@/components/admin/field'
-import { RowButton } from '@/components/admin/row-button'
+import { ActionButton } from '@/components/admin/action-button'
+import { ActionForm, Checkbox, FieldLabel, SubmitButton, adminInput } from '@/components/admin/action-form'
+import { Area, Field, PageHeader, card } from '@/components/admin/ui'
 import { createCoupon, deleteCoupon, savePaymentMethod, saveShipping, toggleCoupon } from '@/lib/admin/actions'
-import { requireAdmin } from '@/lib/auth'
+import { requirePage } from '@/lib/auth'
 import type { Coupon, PaymentMethod, ShippingZone } from '@/lib/types'
 
-const box = 'grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2'
-
 export default async function PaymentsPage() {
-  const { supabase } = await requireAdmin()
-  const [m, z, c, s] = await Promise.all([
+  const { supabase } = await requirePage()
+  const [methods, zones, coupons, settings] = await Promise.all([
     supabase.from('payment_methods').select('*').order('display_order'),
     supabase.from('shipping_zones').select('*').order('display_order'),
     supabase.from('coupons').select('*').order('code'),
-    supabase.from('store_settings').select('free_delivery_threshold').eq('id', 1).single(),
+    supabase.from('store_settings').select('free_delivery_threshold').eq('id', 1).maybeSingle(),
   ])
-  const error = m.error ?? z.error ?? c.error ?? s.error
+  const error = methods.error ?? zones.error ?? coupons.error ?? settings.error
   if (error) return <p className="text-sm text-destructive">Could not load settings: {error.message}</p>
+
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-display text-2xl font-bold">Payments &amp; Shipping</h1>
-      {((m.data ?? []) as PaymentMethod[]).map((p) => (
-        <ActionForm key={p.code} action={savePaymentMethod} className={box}>
-          <input type="hidden" name="code" value={p.code} />
-          <Field label="Label" name="label" value={p.label} />
-          <Field label="Wallet number" name="account_number" value={p.account_number} />
-          <Field label="Account type" name="account_type" value={p.account_type} />
-          <Field label="Instructions" name="instructions" area value={p.instructions} />
-          <Checkbox id={`en-${p.code}`} name="enabled" label={`Enable ${p.label}`} defaultChecked={p.enabled} />
-          <Checkbox id={`api-${p.code}`} name="api_enabled" label="API hook" defaultChecked={p.api_enabled} />
-          <SubmitButton className="sm:col-span-2">Save {p.label}</SubmitButton>
-        </ActionForm>
-      ))}
-      <ActionForm action={saveShipping} className={box}>
-        {((z.data ?? []) as ShippingZone[]).map((x) => (
-          <fieldset key={x.code} className="grid gap-2">
-            <input type="hidden" name="zone_code" value={x.code} />
-            <Field label={`${x.label} fee (৳)`} name={`fee_${x.code}`} type="number" value={x.fee} />
-            <Field label="Delivery time" name={`eta_${x.code}`} value={x.eta} />
-            <Checkbox id={`z-${x.code}`} name={`enabled_${x.code}`} label="Enabled" defaultChecked={x.enabled} />
-          </fieldset>
+      <PageHeader title="Payments & Shipping" hint="Wallet numbers, delivery charges and coupons." />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {((methods.data ?? []) as PaymentMethod[]).map((m) => (
+          <ActionForm key={m.code} action={savePaymentMethod} className={`${card} flex flex-col gap-3`}>
+            <input type="hidden" name="code" value={m.code} />
+            <Field id={`l-${m.code}`} name="label" label="Name shown to customers" value={m.label} />
+            <Field id={`n-${m.code}`} name="account_number" label="Wallet number" value={m.account_number} />
+            <Field id={`t-${m.code}`} name="account_type" label="Account type" value={m.account_type} />
+            <Area id={`i-${m.code}`} name="instructions" label="Instructions" value={m.instructions} />
+            <Checkbox id={`e-${m.code}`} name="enabled" label="Enabled" defaultChecked={m.enabled} />
+            {m.api_enabled && <input type="hidden" name="api_enabled" value="on" />}
+            <SubmitButton className="self-start">Save {m.label}</SubmitButton>
+          </ActionForm>
         ))}
-        <Field label="Free-delivery threshold (৳, 0 = off)" name="free_delivery_threshold" type="number" wide value={s.data?.free_delivery_threshold} />
-        <SubmitButton className="sm:col-span-2">Save shipping</SubmitButton>
+      </div>
+
+      <ActionForm action={saveShipping} className={`${card} flex flex-col gap-3`}>
+        <h2 className="font-semibold">Delivery zones</h2>
+        {((zones.data ?? []) as ShippingZone[]).map((z) => (
+          <div key={z.code} className="grid items-end gap-3 md:grid-cols-3">
+            <input type="hidden" name="zone_code" value={z.code} />
+            <Field id={`fee-${z.code}`} name={`fee_${z.code}`} label={`${z.label} charge (৳)`} type="number" value={z.fee} />
+            <Field id={`eta-${z.code}`} name={`eta_${z.code}`} label="Delivery time" value={z.eta} />
+            <Checkbox id={`en-${z.code}`} name={`enabled_${z.code}`} label="Enabled" defaultChecked={z.enabled} />
+          </div>
+        ))}
+        <Field id="threshold" name="free_delivery_threshold" label="Free delivery above (৳, 0 = off)" type="number" value={settings.data?.free_delivery_threshold} />
+        <SubmitButton className="self-start">Save delivery</SubmitButton>
       </ActionForm>
-      <ActionForm action={createCoupon} resetOnSuccess className={box}>
-        <Field label="Coupon code" name="code" />
-        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">Type
-          <select name="discount_type" className="rounded-lg border bg-card px-3 py-2 text-sm text-foreground"><option value="percent">Percent</option><option value="fixed">Fixed ৳</option></select>
-        </label>
-        <Field label="Value" name="value" type="number" />
-        <Field label="Minimum subtotal" name="min_subtotal" type="number" />
-        <Field label="Max discount" name="max_discount" type="number" />
-        <Field label="Usage limit" name="usage_limit" type="number" />
-        <Field label="Expires" name="expires_at" type="date" />
-        <SubmitButton className="sm:col-span-2">Create coupon</SubmitButton>
+
+      <ActionForm action={createCoupon} resetOnSuccess className={`${card} grid gap-3 md:grid-cols-3`}>
+        <h2 className="font-semibold md:col-span-3">New coupon</h2>
+        <Field id="code" name="code" label="Code" required />
+        <FieldLabel label="Type" htmlFor="dtype">
+          <select id="dtype" name="discount_type" className={adminInput}>
+            <option value="percent">Percent</option>
+            <option value="fixed">Fixed ৳</option>
+          </select>
+        </FieldLabel>
+        <Field id="value" name="value" label="Value" type="number" required />
+        <Field id="min" name="min_subtotal" label="Minimum order (৳)" type="number" />
+        <Field id="max" name="max_discount" label="Max discount (৳)" type="number" />
+        <Field id="limit" name="usage_limit" label="Usage limit" type="number" />
+        <Field id="exp" name="expires_at" label="Expires" type="date" />
+        <SubmitButton className="self-end">Create coupon</SubmitButton>
       </ActionForm>
-      {((c.data ?? []) as Coupon[]).map((x) => (
-        <div key={x.id} className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 text-sm">
-          <b className="mr-auto">{x.code}: {x.value}{x.discount_type === 'percent' ? '%' : '৳'}, used {x.used_count}</b>
-          <RowButton action={toggleCoupon.bind(null, x.id, !x.is_active)} label={x.is_active ? 'Disable' : 'Enable'} />
-          <RowButton action={deleteCoupon.bind(null, x.id)} label="Delete" confirmLabel={`Delete ${x.code}?`} />
-        </div>
-      ))}
+
+      <ul className="flex flex-col gap-2">
+        {((coupons.data ?? []) as Coupon[]).map((c) => (
+          <li key={c.id} className={`${card} flex flex-wrap items-center gap-3 text-sm`}>
+            <strong className="font-mono">{c.code}</strong>
+            <span>{c.discount_type === 'percent' ? `${Number(c.value)}%` : `৳${Number(c.value)}`} · used {c.used_count}{c.usage_limit ? `/${c.usage_limit}` : ''}</span>
+            <span className="ml-auto flex gap-2">
+              <ActionButton action={toggleCoupon.bind(null, c.id, !c.is_active)}>{c.is_active ? 'Disable' : 'Enable'}</ActionButton>
+              <ActionButton danger confirmText={`Delete ${c.code}?`} action={deleteCoupon.bind(null, c.id)}>Delete</ActionButton>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

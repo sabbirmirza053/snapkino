@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Copy, Loader2, Tag, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCart } from '@/components/store/cart-context'
@@ -41,11 +41,15 @@ export function CheckoutForm({
   freeThreshold: number
 }) {
   const router = useRouter()
-  const { lines, subtotal, clear } = useCart()
+  const { lines, subtotal, clear, hydrated, refresh } = useCart()
   const [zone, setZone] = useState(zones[0]?.code ?? '')
   const [method, setMethod] = useState(methods[0]?.code ?? '')
   const [couponInput, setCouponInput] = useState('')
-  const [coupon, setCoupon] = useState<{ code: string; discount: number; label: string } | null>(null)
+  const [coupon, setCoupon] = useState<{ code: string; discount: number; label: string; forSubtotal: number } | null>(null)
+  const [district, setDistrict] = useState('')
+  const [bagState, setBagState] = useState<'checking' | 'ok' | 'failed'>('checking')
+  const [couponError, setCouponError] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [couponLoading, setCouponLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -57,7 +61,60 @@ export function CheckoutForm({
   const discount = coupon ? Math.min(coupon.discount, subtotal) : 0
   const afterDiscount = subtotal - discount
   const shipping = freeThreshold > 0 && afterDiscount >= freeThreshold ? 0 : (selectedZone?.fee ?? 0)
-  const total = afterDiscount + shipping
+  const total = Math.round((afterDiscount + shipping) * 100) / 100
+  const couponStale = !!coupon && coupon.forSubtotal !== subtotal
+  const zoneBlocked = (code: string) => code === 'inside_dhaka' && district !== '' && district !== 'Dhaka'
+  const zoneOk = !!selectedZone && !zoneBlocked(zone)
+
+  const checkBag = useCallback(async () => {
+    setBagState('checking')
+    setBagState((await refresh()) ? 'ok' : 'failed')
+  }, [refresh])
+
+  useEffect(() => {
+    if (hydrated) void checkBag()
+  }, [hydrated, checkBag])
+
+  // Zones and the free-delivery limit may have changed since the page loaded.
+  useEffect(() => {
+    router.refresh()
+  }, [router])
+
+  // Recalculate the coupon whenever the bag changes.
+  const couponCode = coupon?.code
+  useEffect(() => {
+    if (!couponCode || !couponStale || subtotal <= 0) return
+    let ignore = false
+    setCouponError(false)
+    fetch('/api/coupons/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: couponCode, subtotal }),
+    })
+      .then(async (res) => {
+        const data = await res.json()
+        if (ignore) return
+        if (res.ok) setCoupon({ ...data, forSubtotal: subtotal })
+        else if (res.status === 400) {
+          setCoupon(null)
+          toast.error(data.error)
+        } else setCouponError(true)
+      })
+      .catch(() => {
+        if (!ignore) setCouponError(true)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [couponCode, couponStale, subtotal, retry])
+
+  function chooseDistrict(value: string) {
+    setDistrict(value)
+    const preferred = value === 'Dhaka'
+      ? zones.find((z) => z.code === 'inside_dhaka')
+      : zones.find((z) => z.code === 'outside_dhaka') ?? zones.find((z) => z.code !== 'inside_dhaka')
+    setZone(preferred?.code ?? (value === 'Dhaka' ? zones[0]?.code ?? '' : ''))
+  }
 
   async function applyCoupon() {
     if (!couponInput.trim()) return
@@ -73,7 +130,7 @@ export function CheckoutForm({
         setCoupon(null)
         toast.error(data.error)
       } else {
-        setCoupon(data)
+        setCoupon({ ...data, forSubtotal: subtotal })
         toast.success(`Coupon ${data.code} applied: ${data.label}`)
       }
     } catch {
@@ -85,6 +142,7 @@ export function CheckoutForm({
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (bagState !== 'ok' || couponStale || !zoneOk) return
     setFormError('')
     const fd = new FormData(e.currentTarget)
     const payload = Object.fromEntries(fd.entries()) as Record<string, string>
@@ -115,6 +173,7 @@ export function CheckoutForm({
           shipping_zone: zone,
           payment_method: method,
           coupon_code: coupon?.code ?? '',
+          expected_total: total,
           idempotency_key: idempotencyKey,
           items: lines.map((l) => ({ product_id: l.productId, size: l.size, color: l.color, quantity: l.quantity })),
         }),
@@ -123,6 +182,11 @@ export function CheckoutForm({
       if (!res.ok) {
         setFieldErrors(data.fields ?? {})
         setFormError(data.error ?? 'Could not place your order.')
+        if (data.code === 'PRICE_CHANGED' || res.status === 409) {
+          void checkBag()
+          setCoupon((c) => (c ? { ...c, forSubtotal: -1 } : c))
+          router.refresh()
+        }
         return
       }
       clear()
@@ -160,7 +224,7 @@ export function CheckoutForm({
               <input id="phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel" maxLength={11} placeholder="01XXXXXXXXX" className={inputClass} {...err('phone')} />
             </Field>
             <Field label="District" id="district" error={fieldErrors.district}>
-              <select id="district" name="district" defaultValue="" className={inputClass} {...err('district')}>
+              <select id="district" name="district" value={district} onChange={(e) => chooseDistrict(e.target.value)} className={inputClass} {...err('district')}>
                 <option value="" disabled>
                   Select district
                 </option>
@@ -189,10 +253,10 @@ export function CheckoutForm({
             {zones.map((z) => (
               <label
                 key={z.code}
-                className={cn('flex cursor-pointer items-center justify-between rounded-2xl border bg-card p-4 transition', zone === z.code && 'border-primary ring-2 ring-ring/30')}
+                className={cn('flex cursor-pointer items-center justify-between rounded-2xl border bg-card p-4 transition', zone === z.code && 'border-primary ring-2 ring-ring/30', zoneBlocked(z.code) && 'cursor-not-allowed opacity-50')}
               >
                 <span className="flex items-center gap-3">
-                  <input type="radio" name="zone" value={z.code} checked={zone === z.code} onChange={() => setZone(z.code)} className="accent-primary" />
+                  <input type="radio" name="zone" value={z.code} checked={zone === z.code} disabled={zoneBlocked(z.code)} onChange={() => setZone(z.code)} className="accent-primary" />
                   <span>
                     <span className="block font-semibold">{z.label}</span>
                     <span className="text-xs text-muted-foreground">{z.eta}</span>
@@ -202,6 +266,9 @@ export function CheckoutForm({
               </label>
             ))}
           </div>
+          {district !== '' && !zoneOk && (
+            <p className="text-sm font-medium text-destructive">No delivery option is selected for {district}. Please contact us.</p>
+          )}
         </section>
 
         <section className="glass flex flex-col gap-3 rounded-3xl border p-5 md:p-6" aria-labelledby="payment-heading">
@@ -257,11 +324,7 @@ export function CheckoutForm({
                 </>
               )}
               {selectedMethod.code === 'card' && (
-                <p className="text-sm text-muted-foreground">
-                  {selectedMethod.api_enabled
-                    ? 'You will be redirected to the secure card gateway after placing the order.'
-                    : 'Our team will send you a secure card payment link after you place the order.'}
-                </p>
+                <p className="text-sm text-muted-foreground">Our team will send you a secure card payment link after you place the order.</p>
               )}
             </div>
           )}
@@ -344,6 +407,20 @@ export function CheckoutForm({
             </div>
           </dl>
 
+          {bagState === 'failed' && (
+            <p role="alert" className="text-sm text-destructive">
+              Could not check current prices.{' '}
+              <button type="button" onClick={() => void checkBag()} className="font-semibold underline">Try again</button>
+            </p>
+          )}
+          {couponStale && couponError && (
+            <p role="alert" className="text-sm text-destructive">
+              Could not update the coupon.{' '}
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="font-semibold underline">Try again</button>
+              {' '}or remove it.
+            </p>
+          )}
+
           {formError && (
             <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">
               {formError}
@@ -352,7 +429,7 @@ export function CheckoutForm({
 
           <button
             type="submit"
-            disabled={submitting || !zone || !method}
+            disabled={submitting || !zoneOk || !method || bagState !== 'ok' || couponStale}
             className="flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3.5 font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {submitting && <Loader2 className="size-4 animate-spin" />}

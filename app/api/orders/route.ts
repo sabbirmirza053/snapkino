@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
+import { notifyNewOrder } from '@/lib/telegram'
 import { createServiceClient } from '@/lib/supabase/service'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 import { BD_DISTRICTS, BD_PHONE_REGEX } from '@/lib/format'
@@ -9,6 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ERROR_MESSAGES: Record<string, string> = {
   EMPTY_CART: 'Your bag is empty.',
   TOO_MANY_ITEMS: 'Too many items in one order. Please split it into smaller orders.',
+  PHONE_BLOCKED: 'Cash on Delivery is not available for this number. Please pay with bKash/Nagad or contact us.',
   INVALID_ZONE: 'Please choose a delivery zone.',
   INVALID_PAYMENT: 'That payment method is not available right now.',
   TRX_REQUIRED: 'Enter a valid Transaction ID (6-20 letters and numbers).',
@@ -17,6 +19,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   PRODUCT_UNAVAILABLE: 'One of the items in your bag is no longer available.',
   SIZE_UNAVAILABLE: 'One of the selected sizes is no longer available.',
   INVALID_COUPON: 'That coupon is invalid, expired, or does not apply to this order.',
+  ZONE_MISMATCH: 'Inside Dhaka delivery is only for Dhaka district. Please choose another delivery zone.',
+  PRICE_CHANGED: 'Prices or delivery charges changed. Please check the new total and place the order again.',
 }
 
 function str(v: unknown, max: number) {
@@ -58,10 +62,14 @@ export async function POST(request: Request) {
   if (payer_number && !BD_PHONE_REGEX.test(payer_number)) errors.payer_number = 'Enter the 11-digit number you paid from.'
   if (!UUID.test(idempotency_key)) errors.form = 'Please refresh the page and try again.'
 
+  if (shipping_zone === 'inside_dhaka' && district && district !== 'Dhaka') errors.form = ERROR_MESSAGES.ZONE_MISMATCH
+  const expected_total = Number(body.expected_total)
+  if (!Number.isFinite(expected_total) || expected_total < 0) errors.form = 'Please refresh the page and try again.'
+
   const rawItems = Array.isArray(body.items) ? body.items : []
   if (rawItems.length === 0 || rawItems.length > 30) errors.form = 'Your bag is empty or too large.'
 
-  // Merge duplicate product+size lines so stock and quantity caps apply to the aggregate.
+  // Merge duplicate product+size+colour lines. Different colours stay separate lines.
   const merged = new Map<string, { product_id: string; size: string; color: string; quantity: number }>()
   for (const raw of rawItems as Record<string, unknown>[]) {
     const product_id = str(raw?.product_id, 36)
@@ -71,13 +79,19 @@ export async function POST(request: Request) {
       errors.form = 'Your bag contains an invalid item. Please review it.'
       break
     }
-    const key = `${product_id}:${size}`
+    const color = str(raw?.color, 40)
+    const key = `${product_id}:${size}:${color}`
     const existing = merged.get(key)
     if (existing) existing.quantity += quantity
-    else merged.set(key, { product_id, size, color: str(raw?.color, 40), quantity })
+    else merged.set(key, { product_id, size, color, quantity })
   }
+  // Stock is kept per size, so the cap applies to all colours of a size together.
+  const perSize = new Map<string, number>()
   for (const item of merged.values()) {
-    if (item.quantity > 10) errors.form = 'Maximum 10 pieces per size of each item.'
+    const key = `${item.product_id}:${item.size}`
+    const total = (perSize.get(key) ?? 0) + item.quantity
+    perSize.set(key, total)
+    if (total > 10) errors.form = 'Maximum 10 pieces per size of each item.'
   }
 
   if (Object.keys(errors).length) {
@@ -99,6 +113,7 @@ export async function POST(request: Request) {
       payer_number,
       coupon_code,
       idempotency_key,
+      expected_total,
       items: Array.from(merged.values()),
     },
   })
@@ -110,10 +125,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `${name} in size ${size} just sold out or has fewer pieces left. Please update your bag.` }, { status: 409 })
     }
     const message = ERROR_MESSAGES[code]
-    if (message) return NextResponse.json({ error: message }, { status: 400 })
+    if (message) return NextResponse.json({ error: message, code }, { status: 400 })
     console.error('[snapkino] place_order failed:', error.message)
     return NextResponse.json({ error: 'We could not place your order. Please try again.' }, { status: 500 })
   }
+
+  if (!data.duplicate) after(() => notifyNewOrder(data.order_id))
 
   return NextResponse.json({
     orderNumber: data.order_number,

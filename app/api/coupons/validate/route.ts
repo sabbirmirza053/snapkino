@@ -7,7 +7,7 @@ const GENERIC = 'This coupon is invalid or does not apply to your bag.'
 /** Preview only. The final discount is always recomputed inside place_order. */
 export async function POST(request: Request) {
   const ip = await clientIp()
-  if (!rateLimit(`coupon:${ip}`, 15, 10 * 60 * 1000)) {
+  if (!rateLimit(`coupon:${ip}`, 40, 10 * 60 * 1000)) {
     return NextResponse.json({ error: 'Too many attempts. Please try again later.' }, { status: 429 })
   }
 
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Add items worth at least ৳${Number(c.min_subtotal)} to use this coupon.` }, { status: 400 })
   }
 
-  let discount = c.discount_type === 'percent' ? Math.round((subtotal * Number(c.value)) / 100) : Number(c.value)
+  let discount = c.discount_type === 'percent' ? Math.round(subtotal * Number(c.value)) / 100 : Number(c.value)
   if (c.max_discount != null) discount = Math.min(discount, Number(c.max_discount))
   discount = Math.min(discount, subtotal)
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import type { Size } from '@/lib/types'
 
 export interface CartLine {
@@ -15,7 +16,18 @@ export interface CartLine {
   maxStock: number
 }
 
+interface FreshProduct {
+  id: string
+  name: string
+  price: number | string
+  front_image_url: string | null
+  product_variants: { size: Size; stock: number }[]
+}
+
 interface CartContextValue {
+  hydrated: boolean
+  /** Re-reads price and stock from the server. Returns false if the check failed. */
+  refresh: () => Promise<boolean>
   lines: CartLine[]
   count: number
   subtotal: number
@@ -32,6 +44,16 @@ const STORAGE_KEY = 'snapkino-bag-v1'
 export const MAX_PER_LINE = 10
 
 export const lineKey = (l: Pick<CartLine, 'productId' | 'size' | 'color'>) => `${l.productId}:${l.size}:${l.color}`
+
+function applyFresh(lines: CartLine[], products: FreshProduct[], checked: Set<string>) {
+  return lines.flatMap((l) => {
+    if (!checked.has(l.productId)) return [l]
+    const p = products.find((x) => x.id === l.productId)
+    const stock = p?.product_variants.find((v) => v.size === l.size)?.stock ?? 0
+    if (!p || stock <= 0) return []
+    return [{ ...l, name: p.name, image: p.front_image_url, price: Number(p.price), maxStock: stock, quantity: Math.min(l.quantity, stock, MAX_PER_LINE) }]
+  })
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([])
@@ -51,6 +73,38 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (hydrated) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
   }, [lines, hydrated])
+
+  const linesRef = useRef(lines)
+  linesRef.current = lines
+
+  const refresh = useCallback(async () => {
+    const before = linesRef.current
+    if (!before.length) return true
+    const ids = Array.from(new Set(before.map((l) => l.productId)))
+    try {
+      const res = await fetch('/api/cart/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      })
+      if (!res.ok) return false
+      const { products } = (await res.json()) as { products: FreshProduct[] }
+      const checked = new Set(ids)
+      const after = applyFresh(before, products, checked)
+      const changed =
+        after.length !== before.length ||
+        after.some((l, i) => l.price !== before[i].price || l.quantity !== before[i].quantity)
+      setLines((current) => applyFresh(current, products, checked))
+      if (changed) toast.info('Your bag was updated to the latest price and stock.', { id: 'bag-updated' })
+      return true
+    } catch {
+      return false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isOpen) void refresh()
+  }, [isOpen, refresh])
 
   const add = useCallback((line: CartLine) => {
     setLines((prev) => {
@@ -80,8 +134,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<CartContextValue>(() => {
     const count = lines.reduce((s, l) => s + l.quantity, 0)
     const subtotal = lines.reduce((s, l) => s + l.quantity * l.price, 0)
-    return { lines, count, subtotal, isOpen, setOpen, add, updateQuantity, remove, clear }
-  }, [lines, isOpen, add, updateQuantity, remove, clear])
+    return { lines, count, subtotal, isOpen, hydrated, refresh, setOpen, add, updateQuantity, remove, clear }
+  }, [lines, isOpen, hydrated, refresh, add, updateQuantity, remove, clear])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
