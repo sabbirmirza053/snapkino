@@ -114,7 +114,7 @@ create table if not exists public.store_settings (
   tagline text not null default 'Garments in motion & light',
   logo_url text,
   favicon_url text,
-  default_theme text not null default 'cyan' check (default_theme in ('cyan','sand','sky','obsidian','forest','terracotta','slate')),
+  default_theme text not null default 'cyan' check (default_theme in ('cyan', 'sand', 'sky')),
   support_phone text not null default '',
   support_email text not null default '',
   facebook_url text not null default '',
