@@ -14,7 +14,7 @@ export async function StorageUsage() {
     <section className="rounded-xl border bg-card p-4">
       <h2 className="mb-3 font-display text-lg font-bold">Storage usage</h2>
       {error || !data ? (
-        <p className="text-sm text-muted-foreground">Not set up yet. Run supabase/storage-usage.sql in the Supabase SQL Editor.</p>
+        <p className="text-sm text-muted-foreground">Not set up yet. Run supabase/run-all.sql in the Supabase SQL Editor.</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {LIMITS.map(([label, key, limit]) => {

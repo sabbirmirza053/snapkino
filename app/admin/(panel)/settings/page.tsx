@@ -19,37 +19,52 @@ export default async function SettingsPage() {
       <ActionForm action={saveSettings} className={`${card} grid gap-3 md:grid-cols-2`}>
         <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
         <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
-        <section className="flex flex-col gap-5 rounded-xl border p-4 md:col-span-2">
+        <section className="flex flex-col gap-2 rounded-xl border p-3 md:col-span-2">
           <h2 className="font-display text-lg font-bold">Colors</h2>
-        <fieldset className="md:col-span-2">
-          <legend className="mb-2 text-sm font-semibold">Website Color</legend>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          <details name="colors" className="group rounded-xl border bg-card">
+            <summary className="flex cursor-pointer items-center justify-between gap-2 p-3 text-sm font-semibold">
+              Website Color
+              <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <div className="border-t p-3">
+              <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3">
             {THEMES.map((t) => (
-              <label key={t.code} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 p-2 text-sm has-checked:border-primary has-focus-visible:ring-2">
+              <label key={t.code} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 px-2 py-1 text-xs has-checked:border-primary has-focus-visible:ring-2">
                 <input type="radio" name="default_theme" value={t.code} defaultChecked={s.default_theme === t.code} className="sr-only" />
-                <span aria-hidden className="size-6 shrink-0 rounded-full border" style={{ background: t.swatch }} />
+                <span aria-hidden className="size-4 shrink-0 rounded-full border" style={{ background: t.swatch }} />
                 {t.label}
               </label>
             ))}
           </div>
-        </fieldset>
-        <fieldset className="md:col-span-2">
-          <legend className="mb-2 text-sm font-semibold">Bag Animation Color</legend>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            </div>
+          </details>
+          <details name="colors" className="group rounded-xl border bg-card">
+            <summary className="flex cursor-pointer items-center justify-between gap-2 p-3 text-sm font-semibold">
+              Bag Animation Color
+              <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <div className="border-t p-3">
+              <div className="grid grid-cols-2 gap-1.5 md:grid-cols-4">
             {BAG_COLORS.map(([hex, label]) => (
-              <label key={hex} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 p-2 text-sm has-checked:border-primary has-focus-visible:ring-2">
+              <label key={hex} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 px-2 py-1 text-xs has-checked:border-primary has-focus-visible:ring-2">
                 <input type="radio" name="bag_color" value={hex} defaultChecked={toBagColor(s.bag_color) === hex} className="sr-only" />
-                <span aria-hidden className="size-6 shrink-0 rounded-full border" style={{ background: hex }} />
+                <span aria-hidden className="size-4 shrink-0 rounded-full border" style={{ background: hex }} />
                 {label}
               </label>
             ))}
           </div>
-        </fieldset>
-          <fieldset>
-            <legend className="mb-2 text-sm font-semibold">Admin Panel Color</legend>
-            <AdminThemePicker />
+            </div>
+          </details>
+          <details name="colors" className="group rounded-xl border bg-card">
+            <summary className="flex cursor-pointer items-center justify-between gap-2 p-3 text-sm font-semibold">
+              Admin Panel Color
+              <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <div className="border-t p-3">
+              <AdminThemePicker />
             <p className="mt-2 text-xs text-muted-foreground">Changes right away, on this device only.</p>
-          </fieldset>
+            </div>
+          </details>
         </section>
         <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
         <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
