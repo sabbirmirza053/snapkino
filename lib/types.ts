@@ -45,6 +45,8 @@ export interface SizeGuideRow {
 export interface StoreSettings {
   store_name: string
   tagline: string
+  bag_name?: string | null
+  ticker_text?: string | null
   logo_url: string | null
   favicon_url: string | null
   default_theme: ThemeCode
