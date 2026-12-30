@@ -45,6 +45,7 @@ export interface StoreSettings {
   favicon_url: string | null
   default_theme: ThemeCode
   bag_color?: string | null
+  rail_autoplay?: boolean
   support_phone: string
   support_email: string
   facebook_url: string

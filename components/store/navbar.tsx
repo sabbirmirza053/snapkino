@@ -1,12 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { Menu, ShoppingBag, X } from 'lucide-react'
 import { useCart } from '@/components/store/cart-context'
-import { ThemeSwitcher } from '@/components/store/theme-switcher'
-import type { ThemeCode } from '@/lib/types'
 
 const NAV = [
   { href: '/#overview', label: 'Overview' },
@@ -19,14 +16,11 @@ const NAV = [
 export function Navbar({
   storeName,
   logoUrl,
-  defaultTheme,
 }: {
   storeName: string
   logoUrl: string | null
-  defaultTheme: ThemeCode
 }) {
   const { count, setOpen } = useCart()
-  const home = usePathname() === '/'
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
@@ -67,7 +61,6 @@ export function Navbar({
         </ul>
 
         <div className="flex items-center gap-3">
-          {!home && <ThemeSwitcher defaultTheme={defaultTheme} />}
           <button
             type="button"
             data-bag-target

@@ -1,9 +1,9 @@
 import type { ThemeCode } from '@/lib/types'
 
-/** All colors the admin can set. Customers only get the first three in the navbar. */
+/** Store themes. Only the admin chooses one; every customer sees it. */
 export const THEMES: { code: ThemeCode; label: string; swatch: string }[] = [
-  { code: 'cyan', label: 'Cyan', swatch: '#0b6f79' },
-  { code: 'sand', label: 'Warm Sand', swatch: '#d8c6a8' },
+  { code: 'cyan', label: 'Pool Tiles', swatch: '#0b6f79' },
+  { code: 'sand', label: 'Atelier Arch', swatch: '#d8c6a8' },
   { code: 'sky', label: 'Soft Sky', swatch: '#2a5fa3' },
   { code: 'obsidian', label: 'Obsidian Dark', swatch: '#0c0f14' },
   { code: 'forest', label: 'Forest Sage', swatch: '#24573d' },

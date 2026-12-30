@@ -87,6 +87,7 @@ export async function saveSettings(fd: FormData) {
       tagline: s(fd, 'tagline', 140),
       default_theme: theme,
       bag_color: toBagColor(s(fd, 'bag_color', 7)),
+      rail_autoplay: bool(fd, 'rail_autoplay'),
       support_phone: s(fd, 'support_phone', 20),
       support_email: email,
       ...Object.fromEntries(links),
@@ -109,16 +110,20 @@ export async function saveSettings(fd: FormData) {
       delete update.default_theme
       ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
     }
-    // Column not added yet: save everything else.
-    const noColumn = error?.code === 'PGRST204' && error.message.includes('bag_color')
-    if (noColumn) {
-      delete update.bag_color
+    // Columns not added yet: save everything else.
+    const missing: string[] = []
+    for (const column of ['bag_color', 'rail_autoplay']) {
+      if (error?.code !== 'PGRST204') break
+      const name = ['bag_color', 'rail_autoplay'].find((c) => c in update && error?.message.includes(c))
+      if (!name) break
+      delete update[name]
+      missing.push(name === 'bag_color' ? 'bag color' : 'autoplay')
       ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
     }
     if (error) return { ok: false, error: error.message }
     revalidateStore()
     if (oldThemes) return { ok: false, error: 'Theme not saved. Run supabase/run-all.sql first.' }
-    if (noColumn) return { ok: false, error: 'Other settings saved. Run supabase/run-all.sql to save the bag color.' }
+    if (missing.length) return { ok: false, error: `Other settings saved. Add the database column to save: ${missing.join(', ')}.` }
     return { ok: true, message: 'Store settings saved.' }
   })
 }

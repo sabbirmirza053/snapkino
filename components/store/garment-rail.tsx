@@ -4,18 +4,19 @@ import { useEffect, useRef, useState } from 'react'
 import './rail.css'
 import { useCart } from '@/components/store/cart-context'
 import { useQuickView } from '@/components/store/quick-view-context'
-import { ThemeSwitcher } from '@/components/store/theme-switcher'
 import { cutout } from '@/lib/cutout'
 import { formatBDT } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { Product, ThemeCode } from '@/lib/types'
+import type { Product } from '@/lib/types'
 
-export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Product[]; logoUrl: string | null; defaultTheme: ThemeCode }) {
+export function GarmentRail({ products, logoUrl, autoplay }: { products: Product[]; logoUrl: string | null; autoplay: boolean }) {
   const { open } = useQuickView()
   const { isOpen } = useCart()
   const [category, setCategory] = useState('All')
   const [active, setActive] = useState(0)
-  const [auto, setAuto] = useState(false)
+  // The admin turns autoplay on or off; it waits while the customer is using the rail.
+  const [busy, setBusy] = useState(false)
+  const auto = autoplay && !busy
   const list = category === 'All' ? products : products.filter((p) => p.category === category)
   const current = list[active] ?? list[0]
   const track = useRef<HTMLDivElement>(null)
@@ -64,10 +65,6 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
             <button key={c} type="button" aria-pressed={category === c} className={pill(category === c)} onClick={() => { setCategory(c); setActive(0) }}>{c} ({c === 'All' ? products.length : products.filter((p) => p.category === c).length})</button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          <ThemeSwitcher defaultTheme={defaultTheme} />
-          <button type="button" aria-pressed={auto} className={pill(auto)} onClick={() => setAuto((v) => !v)}>Autoplay</button>
-        </div>
       </div>
 
       <div className="scene relative flex min-h-[34rem] flex-col justify-between overflow-hidden md:min-h-[40rem]">
@@ -88,12 +85,12 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
         <div className="relative">
           <div aria-hidden className="rail-bar" />
           {[-1, 1].map((dir) => (
-            <button key={dir} type="button" aria-label={dir < 0 ? 'Scroll left' : 'Scroll right'} onClick={() => scroll(dir)}
+            <button key={dir} type="button" aria-label={dir < 0 ? 'Scroll left' : 'Scroll right'} onClick={() => { setBusy(true); scroll(dir) }}
               className={cn('absolute top-1/2 z-20 grid size-10 place-items-center rounded-full bg-white/90 text-2xl text-black shadow', dir < 0 ? 'left-2' : 'right-2')}>
               {dir < 0 ? '‹' : '›'}
             </button>
           ))}
-          <div ref={track} className="rail-track" onScroll={followSwipe} onTouchStart={() => { swiping.current = true }} onWheel={() => { swiping.current = false }}>
+          <div ref={track} className="rail-track" onScroll={followSwipe} onTouchStart={() => { swiping.current = true; setBusy(true) }} onPointerEnter={(e) => e.pointerType === 'mouse' && setBusy(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && setBusy(false)} onWheel={() => { swiping.current = false }}>
             <ul aria-label="Garment rail" className="rail-list">
               {list.map((p, i) => {
                 const on = p.id === current?.id

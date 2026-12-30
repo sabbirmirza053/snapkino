@@ -81,13 +81,13 @@ function AdminTheme() {
 export function AdminThemePicker() {
   const theme = useAdminTheme()
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+    <div className="flex flex-wrap gap-1.5">
       {ADMIN_THEMES.map(([code, label, color]) => (
         <button
           key={code}
           type="button"
           aria-pressed={theme === code}
-          className={cn('flex items-center gap-2 rounded-lg border-2 p-2 text-sm', theme === code && 'border-primary')}
+          className={cn('flex items-center gap-2 rounded-full border-2 px-2.5 py-1 text-xs', theme === code && 'border-primary')}
           onClick={() => {
             try {
               window.localStorage.setItem(KEY, code)
@@ -95,7 +95,7 @@ export function AdminThemePicker() {
             window.dispatchEvent(new CustomEvent(KEY, { detail: code }))
           }}
         >
-          <span aria-hidden className="size-6 shrink-0 rounded-full border" style={{ background: color }} />
+          <span aria-hidden className="size-4 shrink-0 rounded-full border" style={{ background: color }} />
           {label}
         </button>
       ))}
