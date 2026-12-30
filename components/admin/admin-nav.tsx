@@ -41,42 +41,61 @@ const ADMIN_CSS = `
 `
 
 const ADMIN_THEMES = [
-  ['light', 'Light'],
-  ['warm', 'Warm'],
-  ['sage', 'Sage'],
-  ['ocean', 'Ocean'],
-  ['lavender', 'Lavender'],
-  ['rose', 'Rose'],
-  ['sand', 'Sand'],
-  ['dark', 'Dark'],
-  ['slate', 'Slate'],
-  ['navy', 'Navy'],
+  ['light', 'Light', '#2f5d8a'],
+  ['warm', 'Warm', '#4f6b4a'],
+  ['sage', 'Sage', '#356247'],
+  ['ocean', 'Ocean', '#1f5f8b'],
+  ['lavender', 'Lavender', '#5b4a8a'],
+  ['rose', 'Rose', '#93445a'],
+  ['sand', 'Sand', '#765a2e'],
+  ['dark', 'Dark', '#20242b'],
+  ['slate', 'Slate', '#282e38'],
+  ['navy', 'Navy', '#172338'],
 ]
 
-function AdminTheme() {
+const KEY = 'snapkino-admin-theme'
+
+function useAdminTheme() {
   const [theme, setTheme] = useState('light')
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem('snapkino-admin-theme')
+      const saved = window.localStorage.getItem(KEY)
       if (ADMIN_THEMES.some(([code]) => code === saved)) setTheme(saved!)
     } catch {}
+    const onChange = (e: Event) => setTheme((e as CustomEvent<string>).detail)
+    window.addEventListener(KEY, onChange)
+    return () => window.removeEventListener(KEY, onChange)
   }, [])
+  return theme
+}
+
+// Stays in the sidebar so the chosen color applies on every admin page.
+function AdminTheme() {
   return (
-    <div data-admin-theme={theme} role="group" aria-label="Admin panel color" className="flex flex-wrap gap-1">
+    <span data-admin-theme={useAdminTheme()} hidden>
       <style>{ADMIN_CSS}</style>
-      {ADMIN_THEMES.map(([code, label]) => (
+    </span>
+  )
+}
+
+export function AdminThemePicker() {
+  const theme = useAdminTheme()
+  return (
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      {ADMIN_THEMES.map(([code, label, color]) => (
         <button
           key={code}
           type="button"
           aria-pressed={theme === code}
-          className={cn('rounded-md border px-2 py-1 text-xs font-medium', theme === code && 'bg-primary text-primary-foreground')}
+          className={cn('flex items-center gap-2 rounded-lg border-2 p-2 text-sm', theme === code && 'border-primary')}
           onClick={() => {
-            setTheme(code)
             try {
-              window.localStorage.setItem('snapkino-admin-theme', code)
+              window.localStorage.setItem(KEY, code)
             } catch {}
+            window.dispatchEvent(new CustomEvent(KEY, { detail: code }))
           }}
         >
+          <span aria-hidden className="size-6 shrink-0 rounded-full border" style={{ background: color }} />
           {label}
         </button>
       ))}

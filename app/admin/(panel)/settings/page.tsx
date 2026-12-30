@@ -1,3 +1,4 @@
+import { AdminThemePicker } from '@/components/admin/admin-nav'
 import { ActionForm, Checkbox, SubmitButton } from '@/components/admin/action-form'
 import { Area, Field, PageHeader, card } from '@/components/admin/ui'
 import { saveSettings } from '@/lib/admin/actions'
@@ -16,6 +17,8 @@ export default async function SettingsPage() {
       <ActionForm action={saveSettings} className={`${card} grid gap-3 md:grid-cols-2`}>
         <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
         <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
+        <section className="flex flex-col gap-5 rounded-xl border p-4 md:col-span-2">
+          <h2 className="font-display text-lg font-bold">Colors</h2>
         <fieldset className="md:col-span-2">
           <legend className="mb-2 text-sm font-semibold">Website Color</legend>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
@@ -40,6 +43,12 @@ export default async function SettingsPage() {
             ))}
           </div>
         </fieldset>
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Admin Panel Color</legend>
+            <AdminThemePicker />
+            <p className="mt-2 text-xs text-muted-foreground">Changes right away, on this device only.</p>
+          </fieldset>
+        </section>
         <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
         <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
         <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />
