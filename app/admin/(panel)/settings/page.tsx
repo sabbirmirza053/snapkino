@@ -1,3 +1,4 @@
+import { StorageUsage } from '@/components/admin/storage-usage'
 import { AdminThemePicker } from '@/components/admin/admin-nav'
 import { ActionForm, Checkbox, SubmitButton } from '@/components/admin/action-form'
 import { Area, Field, PageHeader, card } from '@/components/admin/ui'
@@ -14,6 +15,7 @@ export default async function SettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Store Settings" hint="Branding, contacts, size guide and policies." />
+      <StorageUsage />
       <ActionForm action={saveSettings} className={`${card} grid gap-3 md:grid-cols-2`}>
         <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
         <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
