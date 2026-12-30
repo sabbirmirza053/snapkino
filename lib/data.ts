@@ -3,7 +3,6 @@ import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import type { LookbookItem, PaymentMethod, Product, ShippingZone, StoreSettings } from '@/lib/types'
 import { compareSizes } from '@/lib/sizes'
-import { DEFAULT_BAG_DESIGN } from '@/lib/bag-designs'
 
 const FALLBACK_SETTINGS: StoreSettings = {
   store_name: 'SnapKino',
@@ -11,7 +10,6 @@ const FALLBACK_SETTINGS: StoreSettings = {
   logo_url: null,
   favicon_url: null,
   default_theme: 'cyan',
-  bag_design: DEFAULT_BAG_DESIGN,
   support_phone: '',
   support_email: '',
   facebook_url: '',
