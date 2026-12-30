@@ -2,7 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import type { LookbookItem, PaymentMethod, Product, ShippingZone, StoreSettings } from '@/lib/types'
-import { SIZES } from '@/lib/types'
+import { compareSizes } from '@/lib/sizes'
 
 const FALLBACK_SETTINGS: StoreSettings = {
   store_name: 'SnapKino',
@@ -24,7 +24,7 @@ const FALLBACK_SETTINGS: StoreSettings = {
 
 function normalizeProduct(p: Product): Product {
   const variants = [...(p.product_variants ?? [])].sort(
-    (a, b) => SIZES.indexOf(a.size) - SIZES.indexOf(b.size),
+    (a, b) => compareSizes(a.size, b.size),
   )
   return {
     ...p,

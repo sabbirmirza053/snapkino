@@ -3,7 +3,7 @@ import { notifyNewOrder } from '@/lib/telegram'
 import { createServiceClient } from '@/lib/supabase/service'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 import { BD_DISTRICTS, BD_PHONE_REGEX } from '@/lib/format'
-import { SIZES } from '@/lib/types'
+import { MAX_SIZE_LENGTH, isValidSize } from '@/lib/sizes'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -73,9 +73,9 @@ export async function POST(request: Request) {
   const merged = new Map<string, { product_id: string; size: string; color: string; quantity: number }>()
   for (const raw of rawItems as Record<string, unknown>[]) {
     const product_id = str(raw?.product_id, 36)
-    const size = str(raw?.size, 2)
+    const size = str(raw?.size, MAX_SIZE_LENGTH)
     const quantity = Number(raw?.quantity)
-    if (!UUID.test(product_id) || !(SIZES as readonly string[]).includes(size) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+    if (!UUID.test(product_id) || !isValidSize(size) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
       errors.form = 'Your bag contains an invalid item. Please review it.'
       break
     }

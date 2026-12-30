@@ -1,7 +1,6 @@
-export const SIZES = ['S', 'M', 'L', 'XL'] as const
-export type Size = (typeof SIZES)[number]
+export type Size = string
 
-export type ThemeCode = 'cyan' | 'sand' | 'sky'
+export type ThemeCode = 'cyan' | 'sand' | 'sky' | 'obsidian' | 'forest' | 'terracotta' | 'slate' | 'plum' | 'navy'
 
 export interface ColorSwatch {
   name: string
@@ -45,6 +44,7 @@ export interface StoreSettings {
   logo_url: string | null
   favicon_url: string | null
   default_theme: ThemeCode
+  bag_color?: string | null
   support_phone: string
   support_email: string
   facebook_url: string
