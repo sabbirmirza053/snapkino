@@ -1,6 +1,7 @@
 import { ActionForm, Checkbox, FieldLabel, SubmitButton, adminInput } from '@/components/admin/action-form'
 import { Area, Field, PageHeader, card } from '@/components/admin/ui'
 import { saveSettings } from '@/lib/admin/actions'
+import { BAG_COLORS, toBagColor } from '@/lib/bag'
 import { requirePage } from '@/lib/auth'
 import { getStoreSettings } from '@/lib/data'
 import { SIZES } from '@/lib/types'
@@ -21,6 +22,18 @@ export default async function SettingsPage() {
             <option value="sky">Sky</option>
           </select>
         </FieldLabel>
+        <fieldset className="md:col-span-2">
+          <legend className="mb-2 text-sm font-semibold">Bag Animation Color</legend>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            {BAG_COLORS.map(([hex, label]) => (
+              <label key={hex} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 p-2 text-sm has-checked:border-primary has-focus-visible:ring-2">
+                <input type="radio" name="bag_color" value={hex} defaultChecked={toBagColor(s.bag_color) === hex} className="sr-only" />
+                <span aria-hidden className="size-6 shrink-0 rounded-full border" style={{ background: hex }} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
         <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
         <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />

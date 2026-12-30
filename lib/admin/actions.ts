@@ -1,5 +1,6 @@
 'use server'
 
+import { toBagColor } from '@/lib/bag'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { AdminAuthError, requireAdmin } from '@/lib/auth'
@@ -83,6 +84,7 @@ export async function saveSettings(fd: FormData) {
       store_name: s(fd, 'store_name', 60) || 'SnapKino',
       tagline: s(fd, 'tagline', 140),
       default_theme: theme,
+      bag_color: toBagColor(s(fd, 'bag_color', 7)),
       support_phone: s(fd, 'support_phone', 20),
       support_email: email,
       ...Object.fromEntries(links),
@@ -98,9 +100,16 @@ export async function saveSettings(fd: FormData) {
     const favicon = await uploadImage(supabase, 'store-assets', fd.get('favicon'), 'favicon')
     if (favicon) update.favicon_url = favicon
 
-    const { error } = await supabase.from('store_settings').update(update).eq('id', 1)
+    let { error } = await supabase.from('store_settings').update(update).eq('id', 1)
+    // Column not added yet: save everything else.
+    const noColumn = error?.code === 'PGRST204' && error.message.includes('bag_color')
+    if (noColumn) {
+      delete update.bag_color
+      ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
+    }
     if (error) return { ok: false, error: error.message }
     revalidateStore()
+    if (noColumn) return { ok: false, error: 'Other settings saved. Run supabase/add-bag-color.sql to save the bag color.' }
     return { ok: true, message: 'Store settings saved.' }
   })
 }

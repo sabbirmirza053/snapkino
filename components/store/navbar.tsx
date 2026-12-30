@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { Menu, ShoppingBag, X } from 'lucide-react'
 import { useCart } from '@/components/store/cart-context'
@@ -26,21 +25,13 @@ export function Navbar({
   defaultTheme: ThemeCode
 }) {
   const { count, setOpen } = useCart()
-  const home = usePathname() === '/'
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <header className="no-print sticky top-0 z-40 bg-[var(--nav)]">
-      <div aria-hidden className="overflow-hidden bg-black py-1 text-[10px] font-semibold uppercase tracking-widest text-white">
-        <div className="ticker flex w-max whitespace-nowrap">
-          {[0, 1].map((i) => (
-            <span key={i} className="px-6">{`${storeName} — slide along the rail — tap any piece for front and back — cash on delivery available — `.repeat(2)}</span>
-          ))}
-        </div>
-      </div>
+    <header className="no-print sticky top-0 z-40 px-3 pt-3">
       <nav
         aria-label="Main"
-        className="flex items-center justify-between gap-3 px-4 py-2.5"
+        className="glass mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-2xl border border-border/70 px-3 py-2 shadow-sm md:px-5"
       >
         <Link href="/" className="flex items-center gap-2" aria-label={`${storeName} home`}>
           {logoUrl ? (
@@ -50,15 +41,15 @@ export function Navbar({
               {storeName.slice(0, 1)}
             </span>
           )}
-          <span className="font-display text-lg font-black uppercase">{storeName}</span>
+          <span className="font-display text-lg font-bold tracking-tight">{storeName}</span>
         </Link>
 
-        <ul className="hidden items-center gap-1 rounded-full bg-white/30 p-1 lg:flex">
+        <ul className="hidden items-center gap-1 lg:flex">
           {NAV.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}
-                className="rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-black hover:text-white"
+                className="rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground"
               >
                 {item.label}
               </Link>
@@ -67,17 +58,20 @@ export function Navbar({
         </ul>
 
         <div className="flex items-center gap-3">
-          {!home && <ThemeSwitcher defaultTheme={defaultTheme} />}
+          <div className="hidden sm:block">
+            <ThemeSwitcher defaultTheme={defaultTheme} />
+          </div>
           <button
             type="button"
+            data-bag-target
             onClick={() => setOpen(true)}
-            className="relative flex items-center gap-2 rounded-full bg-black px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="relative flex items-center gap-2 rounded-full bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
             <ShoppingBag className="size-4" aria-hidden />
             <span>Bag</span>
             <span className="sr-only">, {count} items</span>
             {count > 0 && (
-              <span aria-hidden className="grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs text-accent-foreground">
+              <span key={count} aria-hidden className="bag-pulse grid h-5 min-w-5 place-items-center rounded-full border border-white/50 bg-[var(--bag)] px-1 text-xs text-[var(--bag-ink)]">
                 {count}
               </span>
             )}
@@ -107,6 +101,10 @@ export function Navbar({
               {item.label}
             </Link>
           ))}
+          <div className="flex items-center justify-between px-3 pt-2 sm:hidden">
+            <span className="text-sm text-muted-foreground">Backdrop</span>
+            <ThemeSwitcher defaultTheme={defaultTheme} />
+          </div>
         </div>
       )}
     </header>

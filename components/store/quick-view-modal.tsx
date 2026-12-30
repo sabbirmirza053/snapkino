@@ -5,7 +5,6 @@ import { Minus, Plus, Ruler } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useCart, MAX_PER_LINE } from '@/components/store/cart-context'
-import { cutout } from '@/lib/cutout'
 import { formatBDT } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Product, Size, SizeGuideRow } from '@/lib/types'
@@ -20,7 +19,7 @@ export function QuickViewModal({
   sizeGuide: SizeGuideRow[]
   onClose: () => void
 }) {
-  const { add, setOpen } = useCart()
+  const { add } = useCart()
   const [side, setSide] = useState<'front' | 'back'>('front')
   const [size, setSize] = useState<Size | null>(null)
   const [color, setColor] = useState('')
@@ -60,19 +59,17 @@ export function QuickViewModal({
     })
     toast.success(`${product.name} (${size}) added to your bag`)
     onClose()
-    setOpen(true)
   }
 
   return (
     <Dialog open={!!product} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="scene block h-dvh w-screen max-w-none overflow-y-auto rounded-none p-0 sm:max-w-none [&>[data-slot=dialog-close]]:bg-white [&>[data-slot=dialog-close]]:text-black">
-        <div className="mx-auto grid min-h-full max-w-5xl content-center gap-4 p-4 pt-14 md:grid-cols-2">
-          <div className="relative self-center pb-12">
-            <div aria-hidden className="mx-auto h-1.5 w-4/5 rounded-full bg-zinc-300 shadow" />
+      <DialogContent className="max-h-[92dvh] overflow-y-auto p-0 sm:max-w-3xl">
+        <div className="grid md:grid-cols-2">
+          <div className="relative bg-secondary">
             <img
-              src={cutout(image)}
+              src={image || '/placeholder.svg'}
               alt={`${product.name}, ${side} view`}
-              className="h-[45dvh] w-full object-contain drop-shadow-2xl md:h-[70dvh]"
+              className="aspect-[4/5] w-full object-cover md:h-full"
             />
             {product.back_image_url && (
               <div role="tablist" aria-label="Garment view" className="glass absolute bottom-3 left-1/2 flex -translate-x-1/2 rounded-full p-1">
@@ -95,7 +92,7 @@ export function QuickViewModal({
             )}
           </div>
 
-          <div className="glass flex flex-col gap-4 self-center rounded-2xl border border-white/50 p-5 text-foreground">
+          <div className="flex flex-col gap-5 p-5 md:p-6">
             <div className="flex flex-col gap-1 pr-6">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{product.category}</p>
               <DialogTitle className="font-display text-2xl font-bold text-balance">{product.name}</DialogTitle>
@@ -232,9 +229,9 @@ export function QuickViewModal({
                 type="button"
                 onClick={handleAdd}
                 disabled={allOut || !size || selectedStock <= 0}
-                className="flex-1 rounded-full bg-black px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex-1 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {allOut ? 'Out of Stock' : `Add to bag · ${formatBDT(product.price * qty)}`}
+                {allOut ? 'Out of Stock' : `Add to Bag · ${formatBDT(product.price * qty)}`}
               </button>
             </div>
           </div>

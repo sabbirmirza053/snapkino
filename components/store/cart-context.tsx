@@ -107,6 +107,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [isOpen, refresh])
 
   const add = useCallback((line: CartLine) => {
+    window.dispatchEvent(new CustomEvent('bag:add', { detail: line.image }))
     setLines((prev) => {
       const key = lineKey(line)
       const existing = prev.find((l) => lineKey(l) === key)

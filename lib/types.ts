@@ -45,6 +45,7 @@ export interface StoreSettings {
   logo_url: string | null
   favicon_url: string | null
   default_theme: ThemeCode
+  bag_color?: string | null
   support_phone: string
   support_email: string
   facebook_url: string
