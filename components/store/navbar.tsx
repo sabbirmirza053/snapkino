@@ -31,7 +31,7 @@ export function Navbar({
 
   return (
     <header className="no-print sticky top-0 z-40 bg-[var(--nav)]">
-      <div aria-hidden className="overflow-hidden bg-black py-1 text-[10px] font-semibold uppercase tracking-widest text-white">
+      <div aria-hidden className="overflow-hidden bg-black py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-white">
         <div className="ticker flex w-max whitespace-nowrap">
           {[0, 1].map((i) => (
             <span key={i} className="px-6">{`${storeName} — slide along the rail — tap any piece for front and back — cash on delivery available — `.repeat(2)}</span>
@@ -46,7 +46,7 @@ export function Navbar({
           {logoUrl ? (
             <img src={logoUrl || "/placeholder.svg"} alt="" className="h-8 w-auto max-w-32 object-contain" />
           ) : (
-            <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-primary font-display text-sm font-bold text-primary-foreground">
+            <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-[#0d1b2e] font-display text-sm font-bold text-white">
               {storeName.slice(0, 1)}
             </span>
           )}

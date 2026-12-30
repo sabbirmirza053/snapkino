@@ -32,7 +32,7 @@ export function ThemeSwitcher({ defaultTheme }: { defaultTheme: ThemeCode }) {
   }
 
   return (
-    <div role="radiogroup" aria-label="Backdrop theme" className="flex items-center gap-1.5">
+    <div role="radiogroup" aria-label="Backdrop theme" className="flex flex-wrap items-center gap-1.5">
       {THEMES.map((t) => (
         <button
           key={t.code}
@@ -43,11 +43,12 @@ export function ThemeSwitcher({ defaultTheme }: { defaultTheme: ThemeCode }) {
           title={t.label}
           onClick={() => choose(t.code)}
           className={cn(
-            'size-6 rounded-full border-2 transition-transform',
-            theme === t.code ? 'scale-110 border-foreground' : 'border-card hover:scale-105',
+            'rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap',
+            theme === t.code ? 'bg-black text-white' : 'bg-white/50 text-black',
           )}
-          style={{ background: t.swatch, backgroundSize: t.code === 'cyan' ? '10px 10px' : undefined }}
-        />
+        >
+          {t.label}
+        </button>
       ))}
     </div>
   )

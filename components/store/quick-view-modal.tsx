@@ -67,7 +67,7 @@ export function QuickViewModal({
 
   return (
     <Dialog open={!!product} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="scene block h-dvh w-screen max-w-none overflow-y-auto rounded-none p-0 sm:max-w-none [&>[data-slot=dialog-close]]:bg-white [&>[data-slot=dialog-close]]:text-black">
+      <DialogContent className="scene-blur block h-dvh w-screen max-w-none overflow-y-auto rounded-none p-0 sm:max-w-none [&>[data-slot=dialog-close]]:bg-white [&>[data-slot=dialog-close]]:text-black">
         <div className="mx-auto grid min-h-full max-w-5xl content-center gap-4 p-4 pt-14 md:grid-cols-2">
           <div className="relative self-center pb-12">
             <div aria-hidden className="mx-auto h-1.5 w-4/5 rounded-full bg-zinc-300 shadow" />
@@ -99,7 +99,7 @@ export function QuickViewModal({
 
           <div className="glass flex flex-col gap-4 self-center rounded-2xl border border-white/50 p-5 text-foreground">
             <div className="flex flex-col gap-1 pr-6">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{product.category}</p>
+              <p className="w-fit rounded-full bg-black px-3 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-white">{product.category}</p>
               <DialogTitle className="font-display text-2xl font-bold text-balance">{product.name}</DialogTitle>
               <div className="flex items-baseline gap-2">
                 <span className="text-xl font-bold text-primary">{formatBDT(product.price)}</span>

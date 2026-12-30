@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import './rail.css'
 import { useCart } from '@/components/store/cart-context'
 import { useQuickView } from '@/components/store/quick-view-context'
 import { ThemeSwitcher } from '@/components/store/theme-switcher'
@@ -40,7 +41,7 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--nav)] px-4 pb-2">
         <div className="flex gap-1.5 overflow-x-auto">
           {['All', ...new Set(products.map((p) => p.category))].map((c) => (
-            <button key={c} type="button" aria-pressed={category === c} className={pill(category === c)} onClick={() => { setCategory(c); setActive(0) }}>{c}</button>
+            <button key={c} type="button" aria-pressed={category === c} className={pill(category === c)} onClick={() => { setCategory(c); setActive(0) }}>{c} ({c === 'All' ? products.length : products.filter((p) => p.category === c).length})</button>
           ))}
         </div>
         <div className="flex items-center gap-2">
@@ -50,7 +51,8 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
       </div>
 
       <div className="scene relative flex min-h-[34rem] flex-col justify-between overflow-hidden md:min-h-[40rem]">
-        <div aria-hidden className="arch absolute inset-x-[5%] top-8 bottom-24 rounded-t-[50%]" />
+        <div aria-hidden className="arch absolute inset-x-[5%] top-8 bottom-24" />
+        <div aria-hidden className="leaves"><i /><i /><i /></div>
         <div aria-hidden className="relative grid h-32 place-items-end justify-center">
           {logoUrl ? (
             <img src={logoUrl} alt="" className="h-24 opacity-90" />
@@ -64,31 +66,31 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
         </div>
 
         <div className="relative">
-          <div aria-hidden className="absolute inset-x-4 top-0 h-1.5 rounded-full bg-gradient-to-b from-white via-zinc-300 to-zinc-500 shadow" />
+          <div aria-hidden className="rail-bar" />
           {[-1, 1].map((dir) => (
             <button key={dir} type="button" aria-label={dir < 0 ? 'Scroll left' : 'Scroll right'} onClick={() => scroll(dir)}
               className={cn('absolute top-1/2 z-20 grid size-10 place-items-center rounded-full bg-white/90 text-2xl text-black shadow', dir < 0 ? 'left-2' : 'right-2')}>
               {dir < 0 ? '‹' : '›'}
             </button>
           ))}
-          <div ref={track} className="relative overflow-x-auto px-6 pb-6 [scrollbar-width:none]">
-            <ul aria-label="Garment rail" className="mx-auto flex w-max items-start">
+          <div ref={track} className="rail-track">
+            <ul aria-label="Garment rail" className="rail-list">
               {list.map((p, i) => {
                 const on = p.id === current?.id
                 return (
-                  <li key={p.id} className={'relative w-48 shrink-0 px-2 pt-5 md:w-60'}>
-                    <span aria-hidden className="absolute top-0 left-1/2 h-6 w-0.5 bg-zinc-500" />
-                    <button
-                      type="button"
-                      aria-label={`${p.name}, ${formatBDT(p.price)}`}
-                      onPointerEnter={(e) => e.pointerType === 'mouse' && setActive(i)}
-                      onFocus={(e) => e.currentTarget.matches(':focus-visible') && setActive(i)}
-                      onClick={() => open(p)}
-                      className="relative block w-full"
-                    >
-                      <img src={cutout(p.front_image_url)} alt="" className={cn('h-72 w-full origin-top object-contain object-top drop-shadow-xl transition-transform duration-300 md:h-96', on && 'scale-105')} />
-                      <span className="absolute top-10 left-1/2 -translate-x-1/2 rotate-[-6deg] rounded bg-white px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-black shadow">{formatBDT(p.price)}</span>
-                    </button>
+                  <li key={p.id} className={cn('rail-item', on && 'on')}>
+                    <div className="rail-btn">
+                      <img src={cutout(p.front_image_url)} alt="" className="rail-img" />
+                      <button
+                        type="button"
+                        aria-label={`${p.name}, ${formatBDT(p.price)}`}
+                        onPointerEnter={(e) => e.pointerType === 'mouse' && setActive(i)}
+                        onFocus={(e) => e.currentTarget.matches(':focus-visible') && setActive(i)}
+                        onClick={() => open(p)}
+                        className="rail-hit"
+                      />
+                    </div>
+                    <span aria-hidden className="rail-tag">{formatBDT(p.price)}</span>
                   </li>
                 )
               })}

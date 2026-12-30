@@ -46,12 +46,14 @@ export function CollectionGrid({ products }: { products: Product[] }) {
                 <span>#{String(i + 1).padStart(2, '0')}</span>
                 <span className="rounded-full bg-black px-2 py-0.5 text-white">{formatBDT(p.price)}</span>
               </div>
-              <button type="button" onClick={() => open(p)} aria-label={`Quick view ${p.name}`} className="scene rounded-xl p-3">
+              <button type="button" onClick={() => open(p)} aria-label={`Quick view ${p.name}`} className="scene relative rounded-xl p-3">
                 <img src={cutout(p.front_image_url)} alt="" className="aspect-square w-full object-contain drop-shadow-lg" />
+                {p.colors[0] && <span aria-hidden className="absolute bottom-2 left-2 size-4 rounded-full border-2 border-white shadow" style={{ backgroundColor: p.colors[0].hex }} />}
               </button>
               <p className="text-sm font-bold">{p.name}</p>
               <p className="line-clamp-2 text-xs text-zinc-600">{p.description}</p>
-              <div role="group" aria-label={`Size for ${p.name}`} className="mt-auto flex flex-wrap justify-end gap-1">
+              <div role="group" aria-label={`Size for ${p.name}`} className="mt-auto flex flex-wrap items-center justify-end gap-1 border-t pt-2">
+                <span aria-hidden className="mr-auto font-mono text-[11px] text-zinc-500">SIZE</span>
                 {p.product_variants.map(({ size: s }) => (
                   <button key={s} type="button" disabled={!inStock.some((v) => v.size === s)} aria-pressed={variant?.size === s}
                     onClick={() => setPicked((x) => ({ ...x, [p.id]: s }))}
@@ -66,7 +68,7 @@ export function CollectionGrid({ products }: { products: Product[] }) {
                   add({ productId: p.id, slug: p.slug, name: p.name, image: p.front_image_url, price: p.price, size: variant.size, color: p.colors[0]?.name ?? '', quantity: 1, maxStock: variant.stock })
                   toast.success(`${p.name} (${variant.size}) added to your bag`)
                 }}>
-                {!variant ? 'Sold out' : p.colors.length > 1 ? `+ Add to bag (${p.colors[0].name})` : '+ Add to bag'}
+                {!variant ? 'Sold out' : p.colors.length > 1 ? `+ Add to bag (${p.colors[0].name})` : '+ Add to bag'}{variant ? ` · ${formatBDT(p.price)}` : ''}
               </button>
             </li>
           )
