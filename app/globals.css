@@ -446,3 +446,13 @@
 [data-theme='slate'] .scene { background: linear-gradient(#eef0f3, #bcc4d0); }
 [data-theme='plum'] { --nav: #d9c3e0; }
 [data-theme='plum'] .scene { background: linear-gradient(#eef0f3, #c9add3); }
+
+/* One theme background behind the whole store, so there are no bands between sections */
+.store-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+[data-theme] .scene.rail-stage { background: transparent; }
+[data-theme='sand'] .scene.store-backdrop { background: linear-gradient(#e6c6a2, #dcbd99); }
+[data-theme='obsidian'] .scene.store-backdrop { background: linear-gradient(#0c0f14, #2c3545 45%, #0c0f14); }
+[data-theme='navy'] .scene.store-backdrop { background: linear-gradient(#0d1a2e, #2d4670 45%, #0d1a2e); }
+.section-head { border-radius: 1rem; padding: 1rem; background: color-mix(in oklab, var(--card) 78%, transparent); }
+/* Text-heavy pages (checkout, policies, tracking) get a soft veil so they stay readable */
+.store-bg:not(:has(#overview)) > .store-backdrop::after { content: ''; position: absolute; inset: 0; background: color-mix(in oklab, var(--background) 82%, transparent); }

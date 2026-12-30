@@ -173,6 +173,15 @@ export async function saveProduct(fd: FormData) {
     if (!stock.size) return { ok: false, error: 'Add at least one size. Use FREE SIZE if the product has only one.' }
     if (stock.size > MAX_SIZES) return { ok: false, error: `A product can have up to ${MAX_SIZES} sizes.` }
 
+    const sales = new Map<string, number | null>()
+    const saleInputs = fd.getAll('size_sale').map((v) => String(v).trim())
+    for (const [i, size] of names.entries()) {
+      if (!size || saleInputs[i] === undefined) continue
+      const sale = saleInputs[i] === '' ? null : Number(saleInputs[i])
+      if (sale !== null && !(sale >= 0 && sale < price)) return { ok: false, error: `Discount price for ${size} must be lower than the regular price.` }
+      sales.set(size, sale)
+    }
+
     // Stock per size as it was when the form was opened ("stock:size").
     const original = new Map<string, number>()
     for (const entry of id ? fd.getAll('orig_size').map(String) : []) {
@@ -234,6 +243,10 @@ export async function saveProduct(fd: FormData) {
         if (vErr) return stockFailed(vErr)
         if (!data?.length) conflicts.push(size)
       }
+    }
+    for (const [size, sale_price] of sales) {
+      const { error: sErr } = await supabase.from('product_variants').update({ sale_price }).eq('product_id', productId).eq('size', size)
+      if (sErr) return { ok: false, error: `Product saved but discount failed: ${sErr.message}` }
     }
     // Removed sizes go last, so a failed insert above never leaves a product with no sizes.
     for (const [size, seen] of original) {

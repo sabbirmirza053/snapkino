@@ -13,6 +13,8 @@ export interface Variant {
   id: string
   size: Size
   stock: number
+  /** Discount price for this size only. Missing until the database column exists. */
+  sale_price?: number | null
 }
 
 export interface Product {

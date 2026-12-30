@@ -1,3 +1,4 @@
+import { Backdrop } from '@/components/store/backdrop'
 import { CartProvider } from '@/components/store/cart-context'
 import { BagDrop } from '@/components/store/bag-drop'
 import { bagTones } from '@/lib/bag'
@@ -12,7 +13,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <CartProvider>
       <QuickViewProvider sizeGuide={settings.size_guide}>
-        <div className="flex min-h-dvh flex-col" style={bagTones(settings.bag_color)}>
+        <div className="store-bg relative isolate flex min-h-dvh flex-col" style={bagTones(settings.bag_color)}>
+          <Backdrop />
           <Navbar storeName={settings.store_name} logoUrl={settings.logo_url} />
           <main className="flex-1">{children}</main>
           <Footer settings={settings} />

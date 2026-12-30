@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useCart, MAX_PER_LINE } from '@/components/store/cart-context'
 import { cutout } from '@/lib/cutout'
+import { sizePrice } from '@/lib/pricing'
 import { formatBDT } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Product, Size, SizeGuideRow } from '@/lib/types'
@@ -40,6 +41,9 @@ export function QuickViewModal({
 
   const stockFor = (s: Size) => product.product_variants.find((v) => v.size === s)?.stock ?? 0
   const selectedStock = size ? stockFor(size) : 0
+  const price = sizePrice(product.price, product.product_variants.find((v) => v.size === size))
+  const discounted = price < product.price
+  const oldPrice = discounted ? product.price : product.compare_at_price && product.compare_at_price > price ? product.compare_at_price : null
   const maxQty = Math.min(selectedStock, MAX_PER_LINE)
   const allOut = product.product_variants.every((v) => v.stock <= 0)
   // Only show guide rows that have measurements and match this product's sizes.
@@ -55,7 +59,7 @@ export function QuickViewModal({
       slug: product.slug,
       name: product.name,
       image: product.front_image_url,
-      price: product.price,
+      price,
       size,
       color,
       quantity: qty,
@@ -102,10 +106,9 @@ export function QuickViewModal({
               <p className="w-fit rounded-full bg-black px-3 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-white">{product.category}</p>
               <DialogTitle className="font-display text-2xl font-bold text-balance">{product.name}</DialogTitle>
               <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold text-primary">{formatBDT(product.price)}</span>
-                {product.compare_at_price && product.compare_at_price > product.price && (
-                  <span className="text-sm text-muted-foreground line-through">{formatBDT(product.compare_at_price)}</span>
-                )}
+                <span className="text-xl font-bold text-primary">{formatBDT(price)}</span>
+                {oldPrice && <span className="text-sm text-muted-foreground line-through">{formatBDT(oldPrice)}</span>}
+                {oldPrice && <span className="rounded-full bg-black px-2 py-0.5 text-xs font-semibold text-white">Save {formatBDT(oldPrice - price)}</span>}
               </div>
             </div>
 
@@ -236,7 +239,7 @@ export function QuickViewModal({
                 disabled={allOut || !size || selectedStock <= 0}
                 className="flex-1 rounded-full bg-black px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {allOut ? 'Out of Stock' : `Add to bag · ${formatBDT(product.price * qty)}`}
+                {allOut ? 'Out of Stock' : `Add to bag · ${formatBDT(price * qty)}`}
               </button>
             </div>
           </div>

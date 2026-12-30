@@ -51,7 +51,7 @@ export async function getActiveProducts(): Promise<Product[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
-    .select('*, product_variants(id, size, stock)')
+    .select('*, product_variants(*)')
     .eq('is_active', true)
     .order('rail_order', { ascending: true })
     .order('created_at', { ascending: false })
@@ -65,7 +65,7 @@ export async function getActiveProducts(): Promise<Product[]> {
 export async function getAllProductsForAdmin(supabase: Awaited<ReturnType<typeof createClient>>) {
   const { data } = await supabase
     .from('products')
-    .select('*, product_variants(id, size, stock)')
+    .select('*, product_variants(*)')
     .order('rail_order', { ascending: true })
     .order('created_at', { ascending: false })
   return ((data ?? []) as Product[]).map(normalizeProduct)

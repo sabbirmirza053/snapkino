@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { sizePrice } from '@/lib/pricing'
 import type { Size } from '@/lib/types'
 
 export interface CartLine {
@@ -21,7 +22,7 @@ interface FreshProduct {
   name: string
   price: number | string
   front_image_url: string | null
-  product_variants: { size: Size; stock: number }[]
+  product_variants: { size: Size; stock: number; sale_price?: number | string | null }[]
 }
 
 interface CartContextValue {
@@ -49,9 +50,10 @@ function applyFresh(lines: CartLine[], products: FreshProduct[], checked: Set<st
   return lines.flatMap((l) => {
     if (!checked.has(l.productId)) return [l]
     const p = products.find((x) => x.id === l.productId)
-    const stock = p?.product_variants.find((v) => v.size === l.size)?.stock ?? 0
+    const variant = p?.product_variants.find((v) => v.size === l.size)
+    const stock = variant?.stock ?? 0
     if (!p || stock <= 0) return []
-    return [{ ...l, name: p.name, image: p.front_image_url, price: Number(p.price), maxStock: stock, quantity: Math.min(l.quantity, stock, MAX_PER_LINE) }]
+    return [{ ...l, name: p.name, image: p.front_image_url, price: sizePrice(p.price, variant), maxStock: stock, quantity: Math.min(l.quantity, stock, MAX_PER_LINE) }]
   })
 }
 

@@ -10,7 +10,7 @@ import { getAllProductsForAdmin } from '@/lib/data'
 import { formatBDT } from '@/lib/format'
 import type { Product } from '@/lib/types'
 
-function ProductForm({ p }: { p?: Product }) {
+function ProductForm({ p, discounts }: { p?: Product; discounts: boolean }) {
   const k = p?.id ?? 'new'
   return (
     <ActionForm action={saveProduct} resetOnSuccess={!p} className="grid gap-3 md:grid-cols-2">
@@ -22,7 +22,7 @@ function ProductForm({ p }: { p?: Product }) {
       <Field id={`g-${k}`} name="category" label="Category" value={p?.category ?? 'Shirts'} />
       <Field id={`r-${k}`} name="rail_order" label="Rail order" type="number" value={p?.rail_order ?? 0} />
       <Field id={`co-${k}`} name="colors" label="Colors, e.g. Black:#000000, Sand:#d8c3a5" value={p?.colors.map((c) => `${c.name}:${c.hex}`).join(', ')} />
-      <SizeStockEditor variants={p?.product_variants} />
+      <SizeStockEditor variants={p?.product_variants} discounts={discounts} />
       <Area id={`d-${k}`} name="description" label="Description" value={p?.description} />
       <Area id={`f-${k}`} name="fit_notes" label="Fit notes" value={p?.fit_notes} />
       <Field id={`fi-${k}`} name="front_image" label="Front image (max 5 MB)" type="file" />
@@ -37,6 +37,8 @@ function ProductForm({ p }: { p?: Product }) {
 export default async function ProductsPage() {
   const { supabase } = await requirePage(['admin', 'manager'])
   const [products, stock] = await Promise.all([getAllProductsForAdmin(supabase), readStock(supabase)])
+  // The discount box appears once the database has the sale_price column.
+  const discounts = !(await supabase.from('product_variants').select('sale_price').limit(1)).error
   return (
     <LiveStockProvider initial={stock ?? {}}>
     <div className="flex flex-col gap-4">
@@ -44,7 +46,7 @@ export default async function ProductsPage() {
       <details className={card}>
         <summary className="cursor-pointer font-semibold">+ New product</summary>
         <div className="mt-4">
-          <ProductForm />
+          <ProductForm discounts={discounts} />
         </div>
       </details>
       {products.map((p) => (
@@ -65,7 +67,7 @@ export default async function ProductsPage() {
             </span>
           </summary>
           <div className="mt-4 flex flex-col gap-3">
-            <ProductForm key={p.product_variants.map((v) => `${v.size}:${v.stock}`).join('|')} p={p} />
+            <ProductForm key={p.product_variants.map((v) => `${v.size}:${v.stock}:${v.sale_price}`).join('|')} p={p} discounts={discounts} />
             <div className="flex gap-2">
               <ActionButton action={toggleRail.bind(null, p.id, !p.show_on_rail)}>{p.show_on_rail ? 'Remove from rail' : 'Add to rail'}</ActionButton>
               <ActionButton danger confirmText={`Delete ${p.name}?`} action={deleteProduct.bind(null, p.id)}>Delete</ActionButton>

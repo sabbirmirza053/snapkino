@@ -68,7 +68,7 @@ export function GarmentRail({ products, logoUrl, autoplay, variant = 'classic' }
         </div>
       </div>
 
-      <div className={cn(variant === 'round' ? 'scene-studio' : 'scene', 'relative flex min-h-[34rem] flex-col justify-between overflow-hidden md:min-h-[40rem]')}>
+      <div className={cn(variant === 'round' ? 'scene-studio' : 'scene rail-stage', 'relative flex min-h-[34rem] flex-col justify-between overflow-hidden md:min-h-[40rem]')}>
         {variant !== 'round' && (
           <>
             <div aria-hidden className="arch absolute inset-x-[5%] top-8 bottom-24" />
@@ -129,7 +129,7 @@ export function GarmentRail({ products, logoUrl, autoplay, variant = 'classic' }
         </div>
 
         {current ? (
-          <div className={cn('relative flex flex-col items-center gap-2 py-5 text-center', variant === 'round' ? 'text-white' : 'text-black')}>
+          <div className={cn('relative flex flex-col items-center gap-2 py-5 text-center', variant === 'round' ? 'text-white' : 'text-foreground')}>
             <p className="font-semibold">{current.name}</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => open(current)} className="rounded-full bg-white px-4 py-2 text-sm font-semibold">View product</button>
@@ -137,7 +137,7 @@ export function GarmentRail({ products, logoUrl, autoplay, variant = 'classic' }
             </div>
           </div>
         ) : (
-          <p className="relative py-10 text-center text-black">The rail is being restocked.</p>
+          <p className="relative py-10 text-center text-foreground">The rail is being restocked.</p>
         )}
       </div>
     </div>

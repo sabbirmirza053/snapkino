@@ -20,7 +20,7 @@ export default async function HomePage() {
       </section>
 
       <section id="catalog" className="mx-auto mt-20 flex max-w-6xl scroll-mt-24 flex-col gap-6 px-4">
-        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+        <div className="section-head flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col gap-2">
             <p className="w-fit rounded-full bg-black px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-white">Full catalog</p>
             <h2 className="font-display text-2xl font-black md:text-4xl">The Pool Rail Collection</h2>
@@ -31,7 +31,7 @@ export default async function HomePage() {
       </section>
 
       <section id="lookbook" className="mx-auto mt-20 flex max-w-6xl scroll-mt-24 flex-col gap-6 px-4">
-        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+        <div className="section-head flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col gap-2">
             <p className="w-fit rounded-full bg-black px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-white">Editorial study</p>
             <h2 className="font-display text-2xl font-black md:text-4xl">Garments in Motion &amp; Light</h2>
