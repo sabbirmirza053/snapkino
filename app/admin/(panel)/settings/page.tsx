@@ -66,11 +66,19 @@ export default async function SettingsPage() {
             </div>
           </details>
         </section>
-        <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
-        <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
-        <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />
-        <Field id="instagram_url" name="instagram_url" label="Instagram URL" value={s.instagram_url} />
-        <Field id="tiktok_url" name="tiktok_url" label="TikTok URL" value={s.tiktok_url} />
+        <details className="group rounded-xl border bg-card md:col-span-2">
+          <summary className="flex cursor-pointer items-center justify-between gap-2 p-3 text-sm font-semibold">
+            Contact &amp; Social Media
+            <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <div className="grid gap-3 border-t p-3 md:grid-cols-2">
+          <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
+          <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
+          <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />
+          <Field id="instagram_url" name="instagram_url" label="Instagram URL" value={s.instagram_url} />
+          <Field id="tiktok_url" name="tiktok_url" label="TikTok URL" value={s.tiktok_url} />
+          </div>
+        </details>
         <Field id="logo" name="logo" label="Logo (max 2 MB)" type="file" />
         <Field id="favicon" name="favicon" label="Favicon" type="file" />
         <Checkbox id="remove_logo" name="remove_logo" label="Remove current logo" />
