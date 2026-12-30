@@ -34,10 +34,10 @@ export function OrderCleanup() {
 
   function remove(all: boolean) {
     const n = all ? found!.total : picked.size
-    if (!window.confirm(`${n}টি অর্ডার স্থায়ীভাবে মুছে যাবে। আগে ডাউনলোড করেছেন তো? নিশ্চিত?`)) return
+    if (!window.confirm(`${n} order(s) will be permanently deleted. Have you downloaded them first? Are you sure?`)) return
     start(async () => {
       const res = all ? await deleteOldOrders(from, to) : await deleteSelectedOrders([...picked])
-      if (res.ok) toast.success(`${res.count}টি অর্ডার মুছে গেছে।`)
+      if (res.ok) toast.success(`${res.count} order(s) deleted.`)
       else toast.error(res.error)
       reset()
       router.refresh()
@@ -52,7 +52,7 @@ export function OrderCleanup() {
 
   return (
     <div className="mt-3 flex flex-col gap-2 border-t pt-3 text-sm">
-      <p className="font-semibold">অর্ডার হিস্ট্রি: ডাউনলোড ও ডিলিট</p>
+      <p className="font-semibold">Order history: download and delete</p>
       <div className="grid grid-cols-2 gap-2">
         <FieldLabel label="From" htmlFor="cleanup_from">
           <input id="cleanup_from" type="date" value={from} onChange={(e) => { setFrom(e.target.value); reset() }} disabled={pending} className={adminInput} />
@@ -67,13 +67,13 @@ export function OrderCleanup() {
 
       {found && (
         <>
-          <p>{found.total}টি Delivered/Cancelled অর্ডার পাওয়া গেছে।{found.total > found.orders.length && ` তালিকায় প্রথম ${found.orders.length}টি দেখানো হচ্ছে।`}</p>
+          <p>{found.total} Delivered/Cancelled order(s) found.{found.total > found.orders.length && ` Showing the first ${found.orders.length} in the list.`}</p>
           {found.total > 0 && (
             <>
               <a href={`/api/admin/orders/export?from=${from}&to=${to}`} download className={button}>Download CSV</a>
               <label className="flex items-center gap-2 font-semibold">
                 <input type="checkbox" checked={picked.size === found.orders.length} onChange={(e) => setPicked(new Set(e.target.checked ? found.orders.map((o) => o.id) : []))} />
-                তালিকার সব সিলেক্ট
+                Select all in list
               </label>
               <ul className="max-h-64 overflow-y-auto rounded-lg border">
                 {found.orders.map((o) => (
@@ -97,7 +97,7 @@ export function OrderCleanup() {
           )}
         </>
       )}
-      <p className="text-muted-foreground">চলমান অর্ডার মোছা যাবে না। মোছা অর্ডার ফেরত আসে না এবং রিপোর্ট থেকেও বাদ যায়।</p>
+      <p className="text-muted-foreground">Active orders cannot be deleted. Deleted orders cannot be restored and are also removed from reports.</p>
     </div>
   )
 }

@@ -6,8 +6,8 @@ import { getStorageUsage } from '@/lib/admin/storage-usage-data'
 const MB = 1024 * 1024
 // Free plan limits. Change these if you upgrade.
 const LIMITS = [
-  ['Database', 'database', 500 * MB, 'লেখা তথ্য থাকে: প্রোডাক্টের নাম, দাম, স্টক, অর্ডার, কাস্টমার, কুপন ও সেটিংস।'],
-  ['Images & files', 'files', 1024 * MB, 'ছবি থাকে: প্রোডাক্টের সামনে-পেছনের ছবি, লোগো, ফেভিকন ও lookbook।'],
+  ['Database', 'database', 500 * MB, 'Stores text data: product names, prices, stock, orders, customers, coupons and settings.'],
+  ['Images & files', 'files', 1024 * MB, 'Stores images: product front and back photos, logo, favicon and lookbook.'],
 ] as const
 
 export async function StorageUsage() {
