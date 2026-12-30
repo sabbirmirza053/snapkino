@@ -1,5 +1,6 @@
 'use server'
 
+import { THEMES } from '@/lib/themes'
 import { toBagColor } from '@/lib/bag'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -66,8 +67,8 @@ export async function signOutAction() {
 export async function saveSettings(fd: FormData) {
   return guarded(async () => {
     const { supabase } = await requireAdmin()
-    const theme = s(fd, 'default_theme', 10)
-    if (!['cyan', 'sand', 'sky'].includes(theme)) return { ok: false, error: 'Choose a valid theme.' }
+    const theme = s(fd, 'default_theme', 20)
+    if (!THEMES.some((t) => t.code === theme)) return { ok: false, error: 'Choose a valid theme.' }
     const links = ['facebook_url', 'instagram_url', 'tiktok_url'].map((k) => [k, url(s(fd, k, 300))] as const)
     if (links.some(([, v]) => v === null)) return { ok: false, error: 'Social links must start with https://' }
     const email = s(fd, 'support_email', 120)
@@ -101,6 +102,12 @@ export async function saveSettings(fd: FormData) {
     if (favicon) update.favicon_url = favicon
 
     let { error } = await supabase.from('store_settings').update(update).eq('id', 1)
+    // Theme SQL not run yet: keep the old theme and save the rest.
+    const oldThemes = error?.code === '23514' && error.message.includes('default_theme')
+    if (oldThemes) {
+      delete update.default_theme
+      ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
+    }
     // Column not added yet: save everything else.
     const noColumn = error?.code === 'PGRST204' && error.message.includes('bag_color')
     if (noColumn) {
@@ -109,7 +116,8 @@ export async function saveSettings(fd: FormData) {
     }
     if (error) return { ok: false, error: error.message }
     revalidateStore()
-    if (noColumn) return { ok: false, error: 'Other settings saved. Run supabase/add-bag-color.sql to save the bag color.' }
+    if (oldThemes) return { ok: false, error: 'Theme not saved. Run supabase/update-colors.sql first.' }
+    if (noColumn) return { ok: false, error: 'Other settings saved. Run supabase/update-colors.sql to save the bag color.' }
     return { ok: true, message: 'Store settings saved.' }
   })
 }

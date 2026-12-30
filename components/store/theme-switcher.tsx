@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils'
 import type { ThemeCode } from '@/lib/types'
 
 const THEMES: { code: ThemeCode; label: string; swatch: string }[] = [
-  { code: 'cyan', label: 'Pool Tiles', swatch: 'conic-gradient(#0b6f79 25%, #cdeef0 0 50%, #0b6f79 0 75%, #cdeef0 0)' },
-  { code: 'sand', label: 'Atelier Arch', swatch: 'linear-gradient(135deg, #f1e7d6, #d8c6a8)' },
+  { code: 'cyan', label: 'Cyan Checkerboard Glow', swatch: 'conic-gradient(#0b6f79 25%, #cdeef0 0 50%, #0b6f79 0 75%, #cdeef0 0)' },
+  { code: 'sand', label: 'Warm Sand', swatch: 'linear-gradient(135deg, #f1e7d6, #d8c6a8)' },
   { code: 'sky', label: 'Soft Sky', swatch: 'linear-gradient(135deg, #e8f0fa, #2a5fa3)' },
 ]
 
@@ -16,17 +16,19 @@ export function ThemeSwitcher({ defaultTheme }: { defaultTheme: ThemeCode }) {
   const [theme, setTheme] = useState<ThemeCode>(defaultTheme)
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY) as ThemeCode | null
-    if (saved && THEMES.some((t) => t.code === saved)) {
+    // A customer's choice lasts until the admin changes the store color.
+    const [choice, base] = (window.localStorage.getItem(STORAGE_KEY) ?? '').split('|')
+    const saved = choice as ThemeCode
+    if (base === defaultTheme && THEMES.some((t) => t.code === saved)) {
       setTheme(saved)
       document.documentElement.dataset.theme = saved
     }
-  }, [])
+  }, [defaultTheme])
 
   function choose(code: ThemeCode) {
     setTheme(code)
     document.documentElement.dataset.theme = code
-    window.localStorage.setItem(STORAGE_KEY, code)
+    window.localStorage.setItem(STORAGE_KEY, `${code}|${defaultTheme}`)
   }
 
   return (
