@@ -7,11 +7,11 @@ import { cutout } from '@/lib/cutout'
 import { useQuickView } from '@/components/store/quick-view-context'
 import { formatBDT } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { SIZES, type Product, type Size } from '@/lib/types'
+import type { Product, Size } from '@/lib/types'
 
 export function CollectionGrid({ products }: { products: Product[] }) {
   const { open } = useQuickView()
-  const { add, setOpen } = useCart()
+  const { add } = useCart()
   const [picked, setPicked] = useState<Record<string, Size>>({})
   const categories = useMemo(() => ['All', ...Array.from(new Set(products.map((p) => p.category)))], [products])
   const [filter, setFilter] = useState('All')
@@ -51,11 +51,11 @@ export function CollectionGrid({ products }: { products: Product[] }) {
               </button>
               <p className="text-sm font-bold">{p.name}</p>
               <p className="line-clamp-2 text-xs text-zinc-600">{p.description}</p>
-              <div role="group" aria-label={`Size for ${p.name}`} className="mt-auto flex justify-end gap-1">
-                {SIZES.map((s) => (
+              <div role="group" aria-label={`Size for ${p.name}`} className="mt-auto flex flex-wrap justify-end gap-1">
+                {p.product_variants.map(({ size: s }) => (
                   <button key={s} type="button" disabled={!inStock.some((v) => v.size === s)} aria-pressed={variant?.size === s}
                     onClick={() => setPicked((x) => ({ ...x, [p.id]: s }))}
-                    className={cn('size-7 rounded text-xs font-semibold disabled:line-through disabled:opacity-30', variant?.size === s && 'bg-black text-white')}>
+                    className={cn('h-7 min-w-7 rounded px-1 text-xs font-semibold disabled:line-through disabled:opacity-30', variant?.size === s && 'bg-black text-white')}>
                     {s}
                   </button>
                 ))}
@@ -65,7 +65,6 @@ export function CollectionGrid({ products }: { products: Product[] }) {
                   if (!variant) return
                   add({ productId: p.id, slug: p.slug, name: p.name, image: p.front_image_url, price: p.price, size: variant.size, color: p.colors[0]?.name ?? '', quantity: 1, maxStock: variant.stock })
                   toast.success(`${p.name} (${variant.size}) added to your bag`)
-                  setOpen(true)
                 }}>
                 {!variant ? 'Sold out' : p.colors.length > 1 ? `+ Add to bag (${p.colors[0].name})` : '+ Add to bag'}
               </button>

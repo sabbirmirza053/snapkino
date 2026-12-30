@@ -1,5 +1,4 @@
-export const SIZES = ['S', 'M', 'L', 'XL'] as const
-export type Size = (typeof SIZES)[number]
+export type Size = string
 
 export type ThemeCode = 'cyan' | 'sand' | 'sky' | 'obsidian' | 'forest' | 'terracotta' | 'slate' | 'plum' | 'navy'
 

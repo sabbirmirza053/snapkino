@@ -1,11 +1,12 @@
 import { ActionButton } from '@/components/admin/action-button'
 import { ActionForm, Checkbox, SubmitButton } from '@/components/admin/action-form'
+import { SizeStockEditor } from '@/components/admin/size-stock-editor'
 import { Area, Field, PageHeader, card } from '@/components/admin/ui'
 import { deleteProduct, saveProduct, toggleRail } from '@/lib/admin/actions'
 import { requirePage } from '@/lib/auth'
 import { getAllProductsForAdmin } from '@/lib/data'
 import { formatBDT } from '@/lib/format'
-import { SIZES, type Product } from '@/lib/types'
+import type { Product } from '@/lib/types'
 
 function ProductForm({ p }: { p?: Product }) {
   const k = p?.id ?? 'new'
@@ -19,17 +20,7 @@ function ProductForm({ p }: { p?: Product }) {
       <Field id={`g-${k}`} name="category" label="Category" value={p?.category ?? 'Shirts'} />
       <Field id={`r-${k}`} name="rail_order" label="Rail order" type="number" value={p?.rail_order ?? 0} />
       <Field id={`co-${k}`} name="colors" label="Colors, e.g. Black:#000000, Sand:#d8c3a5" value={p?.colors.map((c) => `${c.name}:${c.hex}`).join(', ')} />
-      <div className="grid grid-cols-4 gap-2">
-        {SIZES.map((size) => {
-          const variant = p?.product_variants.find((v) => v.size === size)
-          return (
-            <div key={size}>
-              <Field id={`st-${size}-${k}`} name={`stock_${size}`} label={`Stock ${size}`} type="number" value={variant?.stock ?? 0} />
-              {variant && <input type="hidden" name={`orig_stock_${size}`} value={variant.stock} />}
-            </div>
-          )
-        })}
-      </div>
+      <SizeStockEditor variants={p?.product_variants} />
       <Area id={`d-${k}`} name="description" label="Description" value={p?.description} />
       <Area id={`f-${k}`} name="fit_notes" label="Fit notes" value={p?.fit_notes} />
       <Field id={`fi-${k}`} name="front_image" label="Front image (max 5 MB)" type="file" />
@@ -60,7 +51,7 @@ export default async function ProductsPage() {
             {!p.is_active && ' · Hidden'}
           </summary>
           <div className="mt-4 flex flex-col gap-3">
-            <ProductForm key={p.product_variants.map((v) => v.stock).join('-')} p={p} />
+            <ProductForm key={p.product_variants.map((v) => `${v.size}:${v.stock}`).join('|')} p={p} />
             <div className="flex gap-2">
               <ActionButton action={toggleRail.bind(null, p.id, !p.show_on_rail)}>{p.show_on_rail ? 'Remove from rail' : 'Add to rail'}</ActionButton>
               <ActionButton danger confirmText={`Delete ${p.name}?`} action={deleteProduct.bind(null, p.id)}>Delete</ActionButton>

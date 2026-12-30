@@ -7,7 +7,7 @@ import { BAG_COLORS, toBagColor } from '@/lib/bag'
 import { THEMES } from '@/lib/themes'
 import { requirePage } from '@/lib/auth'
 import { getStoreSettings } from '@/lib/data'
-import { SIZES } from '@/lib/types'
+import { GUIDE_SIZES } from '@/lib/sizes'
 
 export default async function SettingsPage() {
   await requirePage()
@@ -19,72 +19,49 @@ export default async function SettingsPage() {
       <ActionForm action={saveSettings} className={`${card} grid gap-3 md:grid-cols-2`}>
         <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
         <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
-        <section className="flex flex-col gap-2 rounded-xl border p-3 md:col-span-2">
+        <section className="flex flex-col gap-5 rounded-xl border p-4 md:col-span-2">
           <h2 className="font-display text-lg font-bold">Colors</h2>
-          <details name="colors" className="group rounded-xl border bg-card">
-            <summary className="flex cursor-pointer items-center justify-between gap-2 p-3 text-sm font-semibold">
-              Website Color
-              <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
-            </summary>
-            <div className="border-t p-3">
-              <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3">
+        <fieldset className="md:col-span-2">
+          <legend className="mb-2 text-sm font-semibold">Website Color</legend>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
             {THEMES.map((t) => (
-              <label key={t.code} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 px-2 py-1 text-xs has-checked:border-primary has-focus-visible:ring-2">
+              <label key={t.code} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 p-2 text-sm has-checked:border-primary has-focus-visible:ring-2">
                 <input type="radio" name="default_theme" value={t.code} defaultChecked={s.default_theme === t.code} className="sr-only" />
-                <span aria-hidden className="size-4 shrink-0 rounded-full border" style={{ background: t.swatch }} />
+                <span aria-hidden className="size-6 shrink-0 rounded-full border" style={{ background: t.swatch }} />
                 {t.label}
               </label>
             ))}
           </div>
-            </div>
-          </details>
-          <details name="colors" className="group rounded-xl border bg-card">
-            <summary className="flex cursor-pointer items-center justify-between gap-2 p-3 text-sm font-semibold">
-              Bag Animation Color
-              <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
-            </summary>
-            <div className="border-t p-3">
-              <div className="grid grid-cols-2 gap-1.5 md:grid-cols-4">
+        </fieldset>
+        <fieldset className="md:col-span-2">
+          <legend className="mb-2 text-sm font-semibold">Bag Animation Color</legend>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             {BAG_COLORS.map(([hex, label]) => (
-              <label key={hex} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 px-2 py-1 text-xs has-checked:border-primary has-focus-visible:ring-2">
+              <label key={hex} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 p-2 text-sm has-checked:border-primary has-focus-visible:ring-2">
                 <input type="radio" name="bag_color" value={hex} defaultChecked={toBagColor(s.bag_color) === hex} className="sr-only" />
-                <span aria-hidden className="size-4 shrink-0 rounded-full border" style={{ background: hex }} />
+                <span aria-hidden className="size-6 shrink-0 rounded-full border" style={{ background: hex }} />
                 {label}
               </label>
             ))}
           </div>
-            </div>
-          </details>
-          <details name="colors" className="group rounded-xl border bg-card">
-            <summary className="flex cursor-pointer items-center justify-between gap-2 p-3 text-sm font-semibold">
-              Admin Panel Color
-              <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
-            </summary>
-            <div className="border-t p-3">
-              <AdminThemePicker />
+        </fieldset>
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Admin Panel Color</legend>
+            <AdminThemePicker />
             <p className="mt-2 text-xs text-muted-foreground">Changes right away, on this device only.</p>
-            </div>
-          </details>
+          </fieldset>
         </section>
-        <details className="group rounded-xl border bg-card md:col-span-2">
-          <summary className="flex cursor-pointer items-center justify-between gap-2 p-3 text-sm font-semibold">
-            Contact &amp; Social Media
-            <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
-          </summary>
-          <div className="grid gap-3 border-t p-3 md:grid-cols-2">
-          <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
-          <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
-          <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />
-          <Field id="instagram_url" name="instagram_url" label="Instagram URL" value={s.instagram_url} />
-          <Field id="tiktok_url" name="tiktok_url" label="TikTok URL" value={s.tiktok_url} />
-          </div>
-        </details>
+        <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
+        <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
+        <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />
+        <Field id="instagram_url" name="instagram_url" label="Instagram URL" value={s.instagram_url} />
+        <Field id="tiktok_url" name="tiktok_url" label="TikTok URL" value={s.tiktok_url} />
         <Field id="logo" name="logo" label="Logo (max 2 MB)" type="file" />
         <Field id="favicon" name="favicon" label="Favicon" type="file" />
         <Checkbox id="remove_logo" name="remove_logo" label="Remove current logo" />
         <div className="flex flex-col gap-2 md:col-span-2">
           <h2 className="font-semibold">Size guide</h2>
-          {SIZES.map((size) => {
+          {GUIDE_SIZES.map((size) => {
             const row = s.size_guide.find((r) => r.size === size)
             return (
               <div key={size} className="grid grid-cols-3 gap-2">

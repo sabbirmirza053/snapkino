@@ -8,7 +8,8 @@ import { AdminAuthError, requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { UploadError, uploadImage } from '@/lib/admin/upload'
 import { BD_PHONE_REGEX } from '@/lib/format'
-import { ORDER_STATUSES, SIZES, type OrderStatus } from '@/lib/types'
+import { GUIDE_SIZES, MAX_SIZES, cleanSize, isValidSize } from '@/lib/sizes'
+import { ORDER_STATUSES, type OrderStatus } from '@/lib/types'
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string }
 
@@ -74,7 +75,7 @@ export async function saveSettings(fd: FormData) {
     const email = s(fd, 'support_email', 120)
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Enter a valid support email.' }
 
-    const size_guide = SIZES.map((size) => ({
+    const size_guide = GUIDE_SIZES.map((size) => ({
       size,
       chest: s(fd, `guide_${size}_chest`, 8),
       length: s(fd, `guide_${size}_length`, 8),
@@ -116,8 +117,8 @@ export async function saveSettings(fd: FormData) {
     }
     if (error) return { ok: false, error: error.message }
     revalidateStore()
-    if (oldThemes) return { ok: false, error: 'Theme not saved. Run supabase/update-colors.sql first.' }
-    if (noColumn) return { ok: false, error: 'Other settings saved. Run supabase/update-colors.sql to save the bag color.' }
+    if (oldThemes) return { ok: false, error: 'Theme not saved. Run supabase/run-all.sql first.' }
+    if (noColumn) return { ok: false, error: 'Other settings saved. Run supabase/run-all.sql to save the bag color.' }
     return { ok: true, message: 'Store settings saved.' }
   })
 }
@@ -149,11 +150,28 @@ export async function saveProduct(fd: FormData) {
       })
       .slice(0, 8)
 
-    const stock: Record<string, number> = {}
-    for (const size of SIZES) {
-      const v = num(fd, `stock_${size}`) ?? 0
-      if (Number.isNaN(v) || v < 0 || !Number.isInteger(v) || v > 100000) return { ok: false, error: `Stock for ${size} must be a whole number of 0 or more.` }
-      stock[size] = v
+    const names = fd.getAll('size_name').map((v) => cleanSize(String(v)))
+    const counts = fd.getAll('size_stock').map((v) => Number(String(v).trim() || 0))
+    const stock = new Map<string, number>()
+    for (const [i, size] of names.entries()) {
+      const v = counts[i] ?? 0
+      if (!size) {
+        if (v) return { ok: false, error: 'Type a size name for every row that has stock.' }
+        continue
+      }
+      if (!isValidSize(size)) return { ok: false, error: `"${size}" is not a valid size. Use up to 12 letters or numbers.` }
+      if (stock.has(size)) return { ok: false, error: `Size ${size} is listed twice.` }
+      if (!Number.isInteger(v) || v < 0 || v > 100000) return { ok: false, error: `Stock for ${size} must be a whole number of 0 or more.` }
+      stock.set(size, v)
+    }
+    if (!stock.size) return { ok: false, error: 'Add at least one size. Use FREE SIZE if the product has only one.' }
+    if (stock.size > MAX_SIZES) return { ok: false, error: `A product can have up to ${MAX_SIZES} sizes.` }
+
+    // Stock per size as it was when the form was opened ("stock:size").
+    const original = new Map<string, number>()
+    for (const entry of id ? fd.getAll('orig_size').map(String) : []) {
+      const at = entry.indexOf(':')
+      original.set(entry.slice(at + 1), Number(entry.slice(0, at)))
     }
 
     const front = await uploadImage(supabase, 'product-images', fd.get('front_image'), slug)
@@ -189,24 +207,40 @@ export async function saveProduct(fd: FormData) {
     // Orders may have reduced stock since this form was opened. Only write the sizes the
     // user actually changed, and only if the database still holds the value they saw.
     const conflicts: string[] = []
-    for (const size of SIZES) {
-      const seen = id ? num(fd, `orig_stock_${size}`) : null
-      if (seen !== null && seen === stock[size]) continue
-      const row = { product_id: productId, size, stock: stock[size] }
-      if (seen === null) {
-        const { error: vErr } = await supabase.from('product_variants').upsert(row, { onConflict: 'product_id,size' })
-        if (vErr) return { ok: false, error: `Product saved but stock failed: ${vErr.message}` }
+    const stockFailed = (e: { code?: string; message: string }) => ({
+      ok: false as const,
+      error: e.code === '23514' ? 'Product saved, but new sizes need a database update. Run supabase/custom-sizes.sql, then save the sizes again.' : `Product saved but stock failed: ${e.message}`,
+    })
+    for (const [size, count] of stock) {
+      const seen = original.get(size)
+      if (seen === count) continue
+      if (seen === undefined) {
+        const { error: vErr } = await supabase.from('product_variants').upsert({ product_id: productId, size, stock: count }, { onConflict: 'product_id,size' })
+        if (vErr) return stockFailed(vErr)
       } else {
         const { data, error: vErr } = await supabase
           .from('product_variants')
-          .update({ stock: stock[size] })
+          .update({ stock: count })
           .eq('product_id', productId)
           .eq('size', size)
           .eq('stock', seen)
           .select('id')
-        if (vErr) return { ok: false, error: `Product saved but stock failed: ${vErr.message}` }
+        if (vErr) return stockFailed(vErr)
         if (!data?.length) conflicts.push(size)
       }
+    }
+    // Removed sizes go last, so a failed insert above never leaves a product with no sizes.
+    for (const [size, seen] of original) {
+      if (stock.has(size)) continue
+      const { data, error: vErr } = await supabase
+        .from('product_variants')
+        .delete()
+        .eq('product_id', productId)
+        .eq('size', size)
+        .eq('stock', seen)
+        .select('id')
+      if (vErr) return stockFailed(vErr)
+      if (!data?.length) conflicts.push(size)
     }
     if (conflicts.length) {
       revalidateStore()
