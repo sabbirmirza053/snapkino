@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { Minus, Plus, Ruler } from 'lucide-react'
-import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useCart, MAX_PER_LINE } from '@/components/store/cart-context'
 import { cutout } from '@/lib/cutout'
@@ -65,7 +64,6 @@ export function QuickViewModal({
       quantity: qty,
       maxStock: selectedStock,
     })
-    toast.success(`${product.name} (${size}) added to your bag`)
     onClose()
   }
 
