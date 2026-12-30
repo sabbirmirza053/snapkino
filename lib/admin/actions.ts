@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import { AdminAuthError, requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { UploadError, uploadImage } from '@/lib/admin/upload'
+import { removeUnused } from '@/lib/admin/storage-cleanup'
 import { BD_PHONE_REGEX } from '@/lib/format'
 import { GUIDE_SIZES, MAX_SIZES, cleanSize, isValidSize } from '@/lib/sizes'
 import { ORDER_STATUSES, type OrderStatus } from '@/lib/types'
@@ -85,6 +86,8 @@ export async function saveSettings(fd: FormData) {
     const update: Record<string, unknown> = {
       store_name: s(fd, 'store_name', 60) || 'SnapKino',
       tagline: s(fd, 'tagline', 140),
+      bag_name: s(fd, 'bag_name', 20),
+      ticker_text: s(fd, 'ticker_text', 300),
       default_theme: theme,
       bag_color: toBagColor(s(fd, 'bag_color', 7)),
       rail_autoplay: bool(fd, 'rail_autoplay'),
@@ -98,6 +101,7 @@ export async function saveSettings(fd: FormData) {
       terms: s(fd, 'terms', 8000),
       updated_at: new Date().toISOString(),
     }
+    const { data: before } = await supabase.from('store_settings').select('logo_url, favicon_url').eq('id', 1).maybeSingle()
     const logo = await uploadImage(supabase, 'store-assets', fd.get('logo'), 'logo')
     if (logo) update.logo_url = logo
     if (bool(fd, 'remove_logo')) update.logo_url = null
@@ -113,15 +117,16 @@ export async function saveSettings(fd: FormData) {
     }
     // Columns not added yet: save everything else.
     const missing: string[] = []
-    for (let tries = 0; tries < 3; tries++) {
+    for (let tries = 0; tries < 5; tries++) {
       if (error?.code !== 'PGRST204') break
-      const name = ['bag_color', 'rail_autoplay', 'rail_style'].find((c) => c in update && error?.message.includes(c))
+      const name = ['bag_color', 'rail_autoplay', 'rail_style', 'bag_name', 'ticker_text'].find((c) => c in update && error?.message.includes(c))
       if (!name) break
       delete update[name]
-      missing.push(name === 'bag_color' ? 'bag color' : name === 'rail_style' ? 'rail design' : 'autoplay')
+      missing.push(name === 'bag_color' ? 'bag color' : name === 'rail_style' ? 'rail design' : name === 'bag_name' ? 'bag name (run supabase/store-updates.sql)' : name === 'ticker_text' ? 'ticker text (run supabase/store-updates.sql)' : 'autoplay')
       ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
     }
     if (error) return { ok: false, error: error.message }
+    await removeUnused([before?.logo_url, before?.favicon_url])
     revalidateStore()
     if (oldThemes) return { ok: false, error: 'Theme not saved. Run supabase/run-all.sql first.' }
     if (missing.length) return { ok: false, error: `Other settings saved. Add the database column to save: ${missing.join(', ')}.` }
@@ -189,6 +194,7 @@ export async function saveProduct(fd: FormData) {
       original.set(entry.slice(at + 1), Number(entry.slice(0, at)))
     }
 
+    const { data: old } = id ? await supabase.from('products').select('front_image_url, back_image_url').eq('id', id).maybeSingle() : { data: null }
     const front = await uploadImage(supabase, 'product-images', fd.get('front_image'), slug)
     const back = await uploadImage(supabase, 'product-images', fd.get('back_image'), slug)
 
@@ -218,6 +224,8 @@ export async function saveProduct(fd: FormData) {
       if (error) return { ok: false, error: error.code === '23505' ? 'That slug is already used by another product.' : error.message }
       productId = data.id
     }
+
+    await removeUnused([old?.front_image_url, old?.back_image_url])
 
     // Orders may have reduced stock since this form was opened. Only write the sizes the
     // user actually changed, and only if the database still holds the value they saw.
@@ -274,8 +282,10 @@ export async function saveProduct(fd: FormData) {
 export async function deleteProduct(id: string) {
   return guarded(async () => {
     const { supabase } = await requireAdmin(['admin', 'manager'])
+    const { data: old } = await supabase.from('products').select('front_image_url, back_image_url').eq('id', id).maybeSingle()
     const { error } = await supabase.from('products').delete().eq('id', id)
     if (error) return { ok: false, error: error.message }
+    await removeUnused([old?.front_image_url, old?.back_image_url])
     revalidateStore()
     return { ok: true, message: 'Product deleted.' }
   })
@@ -310,12 +320,14 @@ export async function saveLookbookItem(fd: FormData) {
       display_order: order,
       is_active: bool(fd, 'is_active'),
     }
+    const { data: old } = id ? await supabase.from('lookbook_items').select('image_url').eq('id', id).maybeSingle() : { data: null }
     const image = await uploadImage(supabase, 'store-assets', fd.get('image'), 'lookbook')
     if (image) record.image_url = image
     const { error } = id
       ? await supabase.from('lookbook_items').update(record).eq('id', id)
       : await supabase.from('lookbook_items').insert(record)
     if (error) return { ok: false, error: error.message }
+    await removeUnused([old?.image_url])
     revalidateStore()
     return { ok: true, message: id ? 'Lookbook card updated.' : 'Lookbook card added.' }
   })
@@ -324,8 +336,10 @@ export async function saveLookbookItem(fd: FormData) {
 export async function deleteLookbookItem(id: string) {
   return guarded(async () => {
     const { supabase } = await requireAdmin(['admin', 'manager'])
+    const { data: old } = await supabase.from('lookbook_items').select('image_url').eq('id', id).maybeSingle()
     const { error } = await supabase.from('lookbook_items').delete().eq('id', id)
     if (error) return { ok: false, error: error.message }
+    await removeUnused([old?.image_url])
     revalidateStore()
     return { ok: true, message: 'Card removed.' }
   })
