@@ -87,7 +87,7 @@ create index if not exists products_active_idx on public.products (is_active, cr
 create table if not exists public.product_variants (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products(id) on delete cascade,
-  size text not null check (size in ('S', 'M', 'L', 'XL')),
+  size text not null check (char_length(size) between 1 and 12),
   stock int not null default 0 check (stock >= 0),
   unique (product_id, size)
 );
