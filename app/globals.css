@@ -456,3 +456,7 @@
 .section-head { border-radius: 1rem; padding: 1rem; background: color-mix(in oklab, var(--card) 78%, transparent); }
 /* Text-heavy pages (checkout, policies, tracking) get a soft veil so they stay readable */
 .store-bg:not(:has(#overview)) > .store-backdrop::after { content: ''; position: absolute; inset: 0; background: color-mix(in oklab, var(--background) 82%, transparent); }
+
+/* Product cards: a light tint of the chosen theme behind the photo, plain text below */
+.product-photo { background: color-mix(in oklab, var(--secondary) 55%, var(--card)); }
+.product-text { color: var(--foreground); text-shadow: 0 0 3px var(--background), 0 0 7px var(--background); }
