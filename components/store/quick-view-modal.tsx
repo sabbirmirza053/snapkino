@@ -9,6 +9,7 @@ import { sizePrice } from '@/lib/pricing'
 import { formatBDT } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Product, Size, SizeGuideRow } from '@/lib/types'
+import './rail.css'
 
 export function QuickViewModal({
   product,
@@ -76,7 +77,8 @@ export function QuickViewModal({
             <img
               src={cutout(image)}
               alt={`${product.name}, ${side} view`}
-              className="h-[45dvh] w-full object-contain drop-shadow-2xl md:h-[70dvh]"
+              key={product.id}
+              className="rail-swing h-[45dvh] w-full object-contain drop-shadow-2xl md:h-[70dvh]"
             />
             {product.back_image_url && (
               <div role="tablist" aria-label="Garment view" className="glass absolute bottom-3 left-1/2 flex -translate-x-1/2 rounded-full p-1">
