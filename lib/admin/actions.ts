@@ -91,6 +91,7 @@ export async function saveSettings(fd: FormData) {
       default_theme: theme,
       bag_color: toBagColor(s(fd, 'bag_color', 7)),
       rail_autoplay: bool(fd, 'rail_autoplay'),
+      fold_bag: bool(fd, 'fold_bag'),
       rail_style: ['round', 'stack'].includes(s(fd, 'rail_style', 10)) ? s(fd, 'rail_style', 10) : 'classic',
       support_phone: s(fd, 'support_phone', 20),
       support_email: email,
@@ -117,12 +118,12 @@ export async function saveSettings(fd: FormData) {
     }
     // Columns not added yet: save everything else.
     const missing: string[] = []
-    for (let tries = 0; tries < 5; tries++) {
+    for (let tries = 0; tries < 6; tries++) {
       if (error?.code !== 'PGRST204') break
-      const name = ['bag_color', 'rail_autoplay', 'rail_style', 'bag_name', 'ticker_text'].find((c) => c in update && error?.message.includes(c))
+      const name = ['fold_bag', 'bag_color', 'rail_autoplay', 'rail_style', 'bag_name', 'ticker_text'].find((c) => c in update && error?.message.includes(c))
       if (!name) break
       delete update[name]
-      missing.push(name === 'bag_color' ? 'bag color' : name === 'rail_style' ? 'rail design' : name === 'bag_name' ? 'bag name (run supabase/store-updates.sql)' : name === 'ticker_text' ? 'ticker text (run supabase/store-updates.sql)' : 'autoplay')
+      missing.push(name === 'fold_bag' ? 'fold animation (run supabase/fold-bag.sql)' : name === 'bag_color' ? 'bag color' : name === 'rail_style' ? 'rail design' : name === 'bag_name' ? 'bag name (run supabase/store-updates.sql)' : name === 'ticker_text' ? 'ticker text (run supabase/store-updates.sql)' : 'autoplay')
       ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
     }
     if (error) return { ok: false, error: error.message }
