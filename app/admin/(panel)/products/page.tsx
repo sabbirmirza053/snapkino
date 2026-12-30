@@ -1,8 +1,10 @@
 import { ActionButton } from '@/components/admin/action-button'
+import { LiveStock, LiveStockProvider } from '@/components/admin/live-stock'
 import { ActionForm, Checkbox, SubmitButton } from '@/components/admin/action-form'
 import { SizeStockEditor } from '@/components/admin/size-stock-editor'
 import { Area, Field, PageHeader, card } from '@/components/admin/ui'
 import { deleteProduct, saveProduct, toggleRail } from '@/lib/admin/actions'
+import { readStock } from '@/lib/admin/stock-data'
 import { requirePage } from '@/lib/auth'
 import { getAllProductsForAdmin } from '@/lib/data'
 import { formatBDT } from '@/lib/format'
@@ -34,10 +36,11 @@ function ProductForm({ p }: { p?: Product }) {
 
 export default async function ProductsPage() {
   const { supabase } = await requirePage(['admin', 'manager'])
-  const products = await getAllProductsForAdmin(supabase)
+  const [products, stock] = await Promise.all([getAllProductsForAdmin(supabase), readStock(supabase)])
   return (
+    <LiveStockProvider initial={stock ?? {}}>
     <div className="flex flex-col gap-4">
-      <PageHeader title="Products & Rail" hint="Add products, set stock and choose what shows on the rail." />
+      <PageHeader title="Products & Rail" hint="Add products, set stock and choose what shows on the rail. Stock numbers update by themselves." />
       <details className={card}>
         <summary className="cursor-pointer font-semibold">+ New product</summary>
         <div className="mt-4">
@@ -46,9 +49,20 @@ export default async function ProductsPage() {
       </details>
       {products.map((p) => (
         <details key={p.id} className={card}>
-          <summary className="cursor-pointer text-sm">
-            <strong>{p.name}</strong> · {formatBDT(p.price)} · {p.product_variants.map((v) => `${v.size}:${v.stock}`).join(' ')}
-            {!p.is_active && ' · Hidden'}
+          <summary className="flex cursor-pointer list-none gap-3 text-sm [&::-webkit-details-marker]:hidden">
+            {p.front_image_url ? (
+              <img src={p.front_image_url} alt="" loading="lazy" className="h-24 w-20 shrink-0 rounded-lg border bg-secondary object-contain" />
+            ) : (
+              <span className="grid h-24 w-20 shrink-0 place-items-center rounded-lg border bg-secondary text-center text-xs text-muted-foreground">No image</span>
+            )}
+            <span className="flex min-w-0 flex-col gap-1.5">
+              <span>
+                <strong>{p.name}</strong> · {formatBDT(p.price)}
+                {!p.is_active && ' · Hidden'}
+              </span>
+              <LiveStock productId={p.id} />
+              <span className="text-xs text-primary underline">Edit product</span>
+            </span>
           </summary>
           <div className="mt-4 flex flex-col gap-3">
             <ProductForm key={p.product_variants.map((v) => `${v.size}:${v.stock}`).join('|')} p={p} />
@@ -60,5 +74,6 @@ export default async function ProductsPage() {
         </details>
       ))}
     </div>
+    </LiveStockProvider>
   )
 }

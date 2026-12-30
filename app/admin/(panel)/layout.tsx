@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { ShieldAlert } from 'lucide-react'
 import { AdminNav } from '@/components/admin/admin-nav'
+import { OrderAlert } from '@/components/admin/order-alert'
 import { getAdminStatus } from '@/lib/auth'
 import { signOutAction } from '@/lib/admin/actions'
 
@@ -36,6 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="flex min-h-dvh flex-col bg-secondary/60 md:flex-row">
       <AdminNav email={status.email} role={status.role} />
       <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>
+      <OrderAlert />
     </div>
   )
 }
