@@ -40,7 +40,10 @@ export function CollectionGrid({ products }: { products: Product[] }) {
             <li key={p.id}>
               <button type="button" onClick={() => open(p)} className="group flex w-full flex-col gap-2 text-left">
                 <span className="product-photo relative block aspect-[3/4] overflow-hidden rounded-2xl">
-                  <img src={cutout(p.front_image_url)} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <img src={cutout(p.front_image_url)} alt="" loading="lazy" className={cn('size-full object-cover transition duration-300 group-hover:scale-105', p.back_image_url && 'group-hover:opacity-0')} />
+                  {p.back_image_url && (
+                    <img src={cutout(p.back_image_url)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-0 transition duration-300 group-hover:scale-105 group-hover:opacity-100" />
+                  )}
                   {(soldOut || oldPrice) && (
                     <span className={cn('absolute left-2 top-2 rounded-full px-3 py-1 text-xs font-bold', soldOut ? 'bg-black text-white' : 'bg-accent text-accent-foreground')}>
                       {soldOut ? 'Sold out' : `Save ${formatBDT(oldPrice! - p.price)}`}

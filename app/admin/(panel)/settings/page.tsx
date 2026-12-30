@@ -19,6 +19,10 @@ export default async function SettingsPage() {
       <ActionForm action={saveSettings} className={`${card} grid gap-3 md:grid-cols-2`}>
         <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
         <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
+        <Field id="bag_name" name="bag_name" label="Bag name (empty = store name)" value={s.bag_name ?? ''} />
+        <div className="md:col-span-2">
+          <Field id="ticker_text" name="ticker_text" label="Top moving line text (empty = default)" value={s.ticker_text ?? ''} />
+        </div>
         <details className="rounded-xl border p-4 md:col-span-2">
           <summary className="cursor-pointer font-display text-lg font-bold">Theme &amp; Colors</summary>
           <div className="mt-4 flex flex-col gap-4">

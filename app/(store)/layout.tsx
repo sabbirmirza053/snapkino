@@ -15,12 +15,12 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <QuickViewProvider sizeGuide={settings.size_guide}>
         <div className="store-bg relative isolate flex min-h-dvh flex-col" style={bagTones(settings.bag_color)}>
           <Backdrop />
-          <Navbar storeName={settings.store_name} logoUrl={settings.logo_url} />
+          <Navbar tickerText={settings.ticker_text} storeName={settings.store_name} logoUrl={settings.logo_url} />
           <main className="flex-1">{children}</main>
           <Footer settings={settings} />
         </div>
         <div style={bagTones(settings.bag_color)}>
-          <BagDrop />
+          <BagDrop name={settings.bag_name || settings.store_name} />
         </div>
         <BagDrawer freeThreshold={settings.free_delivery_threshold} />
       </QuickViewProvider>

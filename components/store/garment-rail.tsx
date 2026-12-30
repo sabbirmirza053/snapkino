@@ -20,6 +20,7 @@ export function GarmentRail({ products, logoUrl, autoplay, variant = 'classic' }
   const auto = autoplay && !busy
   const list = category === 'All' ? products : products.filter((p) => p.category === category)
   const current = list[active] ?? list[0]
+  const [hover, setHover] = useState<string | null>(null)
   const track = useRef<HTMLDivElement>(null)
   const scroll = (dir: number) => variant !== 'classic' ? setActive((a) => (a + dir + list.length) % list.length) : (swiping.current = true, track.current)?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: 'smooth' })
 
@@ -105,11 +106,12 @@ export function GarmentRail({ products, logoUrl, autoplay, variant = 'classic' }
                 return (
                   <li key={p.id} className={cn('rail-item', on && 'on')}>
                     <div className="rail-btn">
-                      <img src={cutout(p.front_image_url)} alt="" className="rail-img" />
+                      <img src={cutout((hover === p.id && p.back_image_url) || p.front_image_url)} alt="" className="rail-img" />
                       <button
                         type="button"
                         aria-label={`${p.name}, ${formatBDT(p.price)}`}
-                        onPointerEnter={(e) => e.pointerType === 'mouse' && setActive(i)}
+                        onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setActive(i); setHover(p.id) } }}
+                        onPointerLeave={() => setHover(null)}
                         onFocus={(e) => e.currentTarget.matches(':focus-visible') && setActive(i)}
                         onPointerDown={(e) => { touch.current = e.pointerType !== 'mouse' }}
                         onClick={() => {
