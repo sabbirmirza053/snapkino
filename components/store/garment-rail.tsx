@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCart } from '@/components/store/cart-context'
 import { useQuickView } from '@/components/store/quick-view-context'
 import { ThemeSwitcher } from '@/components/store/theme-switcher'
@@ -17,6 +17,15 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
   const [auto, setAuto] = useState(false)
   const list = category === 'All' ? products : products.filter((p) => p.category === category)
   const current = list[active] ?? list[0]
+  const track = useRef<HTMLDivElement>(null)
+  const scroll = (dir: number) => track.current?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: 'smooth' })
+
+  // Keep the highlighted garment in view while autoplay runs, without moving the page.
+  useEffect(() => {
+    const box = track.current
+    const item = box?.querySelectorAll('li')[active]
+    if (auto && box && item) box.scrollTo({ left: item.offsetLeft - (box.clientWidth - item.clientWidth) / 2, behavior: 'smooth' })
+  }, [auto, active])
 
   useEffect(() => {
     if (!auto || isOpen || list.length < 2) return
@@ -56,26 +65,28 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
 
         <div className="relative">
           <div aria-hidden className="absolute inset-x-4 top-0 h-1.5 rounded-full bg-gradient-to-b from-white via-zinc-300 to-zinc-500 shadow" />
-          <div className="overflow-x-auto px-6 [scrollbar-width:none]">
+          {[-1, 1].map((dir) => (
+            <button key={dir} type="button" aria-label={dir < 0 ? 'Scroll left' : 'Scroll right'} onClick={() => scroll(dir)}
+              className={cn('absolute top-1/2 z-20 grid size-10 place-items-center rounded-full bg-white/90 text-2xl text-black shadow', dir < 0 ? 'left-2' : 'right-2')}>
+              {dir < 0 ? '‹' : '›'}
+            </button>
+          ))}
+          <div ref={track} className="relative overflow-x-auto px-6 pb-6 [scrollbar-width:none]">
             <ul aria-label="Garment rail" className="mx-auto flex w-max items-start">
               {list.map((p, i) => {
                 const on = p.id === current?.id
                 return (
-                  <li key={p.id} className={cn('relative pt-5 transition-all duration-500', on ? 'z-10 w-56 md:w-72' : 'w-20 md:w-24')}>
+                  <li key={p.id} className={'relative w-48 shrink-0 px-2 pt-5 md:w-60'}>
                     <span aria-hidden className="absolute top-0 left-1/2 h-6 w-0.5 bg-zinc-500" />
                     <button
                       type="button"
                       aria-label={`${p.name}, ${formatBDT(p.price)}`}
                       onPointerEnter={(e) => e.pointerType === 'mouse' && setActive(i)}
                       onFocus={(e) => e.currentTarget.matches(':focus-visible') && setActive(i)}
-                      onClick={(e) => {
-                        if (on) return open(p)
-                        setActive(i)
-                        e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
-                      }}
+                      onClick={() => open(p)}
                       className="relative block w-full"
                     >
-                      <img src={cutout(p.front_image_url)} alt="" className={cn('h-72 w-full object-top drop-shadow-xl md:h-96', on ? 'object-contain' : 'object-cover')} />
+                      <img src={cutout(p.front_image_url)} alt="" className={cn('h-72 w-full origin-top object-contain object-top drop-shadow-xl transition-transform duration-300 md:h-96', on && 'scale-105')} />
                       <span className="absolute top-10 left-1/2 -translate-x-1/2 rotate-[-6deg] rounded bg-white px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-black shadow">{formatBDT(p.price)}</span>
                     </button>
                   </li>
