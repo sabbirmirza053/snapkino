@@ -1,0 +1,32 @@
+/* Layers: tiles, two caustic light masks, moving glare, depth shade. Only transforms animate. */
+.bk { position: absolute; inset: 0; overflow: hidden; contain: strict; background: var(--base); }
+.bk > div { position: absolute; }
+/* Parallax uses `translate`, so it never fights the `transform` animations. */
+.bk-tiles { inset: -40px; translate: calc(var(--px, 0) * -14px) calc(var(--py, 0) * -14px);
+  animation: bk-undulate calc(14s / var(--speed)) ease-in-out infinite alternate; will-change: transform; }
+.bk-light { inset: calc(var(--size) * -1 - 30px); translate: calc(var(--px, 0) * 18px) calc(var(--py, 0) * 18px);
+  background: var(--caustic); mix-blend-mode: screen; will-change: transform;
+  -webkit-mask: var(--mask) 0 0 / var(--size) var(--size); mask: var(--mask) 0 0 / var(--size) var(--size);
+  animation: bk-flow calc(var(--time) / var(--speed)) linear infinite; }
+.bk-light-a { --size: 420px; --time: 26s; opacity: calc(var(--shine) * 0.55); }
+.bk-light-b { --size: 620px; --time: 41s; opacity: calc(var(--shine) * 0.4); animation-direction: reverse; }
+.bk-glare { inset: -20%; opacity: var(--shine);
+  background: radial-gradient(ellipse 18% 10% at 28% 30%, rgb(255 255 255 / 0.42), transparent), radial-gradient(ellipse 26% 14% at 72% 68%, rgb(255 255 255 / 0.24), transparent);
+  animation: bk-glare calc(11s / var(--speed)) ease-in-out infinite alternate; }
+.bk-shade { inset: 0; background: radial-gradient(ellipse at 50% 35%, transparent 45%, rgb(0 0 0 / 0.38)); }
+
+@keyframes bk-undulate {
+  0% { transform: translate3d(-8px, -4px, 0) scale(1) skew(-0.6deg, 0.3deg); }
+  50% { transform: translate3d(4px, 8px, 0) scale(1.025, 1.01) skew(0.4deg, -0.5deg); }
+  100% { transform: translate3d(9px, -6px, 0) scale(1.01, 1.03) skew(0.7deg, 0.4deg); }
+}
+/* One full repeat, so the loop has no seam. */
+@keyframes bk-flow { to { transform: translate3d(var(--size), var(--size), 0); } }
+@keyframes bk-glare { to { transform: translate3d(8%, 5%, 0) scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .bk * { animation: none !important; translate: none !important; } }
+
+/* Keep the rail readable on a preset, and drop theme scenery that would cover it. */
+[data-theme] [data-backdrop] .arch, [data-theme] [data-backdrop] .leaves { display: none; }
+[data-theme] [data-backdrop] .scene-studio { background: rgb(0 0 0 / 0.35); }
+[data-theme] [data-backdrop='dark'] .rail-caption { color: #fff; text-shadow: 0 1px 6px rgb(0 0 0 / 0.8); }
+[data-theme] [data-backdrop='light'] .rail-caption { color: #1c140a; text-shadow: 0 0 8px rgb(255 255 255 / 0.9); }

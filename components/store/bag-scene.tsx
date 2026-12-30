@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { BagArt, BAG_VIEWBOX } from '@/components/store/bag-art'
 import { bagImage, toBagDesign, type BagDesign, type BagDesignId, type BagLayerName } from '@/lib/bag-designs'
 import './bag-drop.css'
@@ -9,10 +9,10 @@ import './bag-drop.css'
  * The bag as a stack: ground shadow, back panel and back handle, garment, inner shade,
  * front panel and front handle, logo. `live` plays the drop; without a garment it is a still.
  */
-export function BagScene({ design: designId, name, garment, fold = false, live = false }: { design: BagDesignId; name: string; garment?: string; fold?: boolean; live?: boolean }) {
+export function BagScene({ design: designId, name, garment, fold = false, live = false, physics = true, scale = 1.08 }: { design: BagDesignId; name: string; garment?: string; fold?: boolean; live?: boolean; physics?: boolean; scale?: number }) {
   const design = toBagDesign(designId)
   return (
-    <div className={`bags${live ? ' bags-live' : ''}${fold ? ' bags-folding' : ''}`}>
+    <div className={`bags${live ? ' bags-live' : ''}${fold ? ' bags-folding' : ''}${physics ? '' : ' bags-flat'}`} style={{ '--pop': scale } as CSSProperties}>
       <div className="bags-ground" />
       <div className="bags-body">
         <Layer design={design} layer="back" />
