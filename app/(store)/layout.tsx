@@ -2,6 +2,7 @@ import { Backdrop } from '@/components/store/backdrop'
 import { CartProvider } from '@/components/store/cart-context'
 import { BagDrop } from '@/components/store/bag-drop'
 import { bagTones } from '@/lib/bag'
+import { toBagDesign } from '@/lib/bag-designs'
 import { BagDrawer } from '@/components/store/bag-drawer'
 import { Footer } from '@/components/store/footer'
 import { Navbar } from '@/components/store/navbar'
@@ -19,9 +20,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           <main className="flex-1">{children}</main>
           <Footer settings={settings} />
         </div>
-        <div style={bagTones(settings.bag_color)}>
-          <BagDrop name={settings.bag_name || settings.store_name} fold={Boolean(settings.fold_bag)} />
-        </div>
+        <BagDrop design={toBagDesign(settings.bag_design).id} name={settings.bag_name || settings.store_name} fold={Boolean(settings.fold_bag)} />
         <BagDrawer freeThreshold={settings.free_delivery_threshold} />
       </QuickViewProvider>
     </CartProvider>

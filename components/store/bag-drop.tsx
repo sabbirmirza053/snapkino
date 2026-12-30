@@ -1,76 +1,71 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { BagScene } from '@/components/store/bag-scene'
+import { bagImage, type BagDesignId } from '@/lib/bag-designs'
 import { cutout } from '@/lib/cutout'
 import './bag-drop.css'
 
-export function BagDrop({ name, fold = false }: { name: string; fold?: boolean }) {
-  const [drop, setDrop] = useState<{ id: number; image: string; dx: number; dy: number } | null>(null)
+/** Loads and decodes an image, giving up after a moment so a slow network never blocks the drop. */
+function ready(src: string) {
+  const img = new Image()
+  img.src = src
+  return Promise.race([img.decode().catch(() => {}), new Promise((done) => setTimeout(done, 400))])
+}
+
+export function BagDrop({ design, name, fold = false }: { design: BagDesignId; name: string; fold?: boolean }) {
+  const [drop, setDrop] = useState<{ id: number; image: string } | null>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const latest = useRef(0)
 
   useEffect(() => {
+    // Fetch the bag early so it is there on the first add.
+    void ready(bagImage(design, 'back'))
+    void ready(bagImage(design, 'front'))
+
     let timer: ReturnType<typeof setTimeout>
-    function onAdd(e: Event) {
+    async function onAdd(e: Event) {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-      const target = document.querySelector('[data-bag-target]')?.getBoundingClientRect()
+      const id = ++latest.current
+      const image = cutout((e as CustomEvent<string | null>).detail)
+      await Promise.all([ready(image), ready(bagImage(design, 'back')), ready(bagImage(design, 'front'))])
+      // A newer add, or leaving the page, replaces this one.
+      if (id !== latest.current) return
       clearTimeout(timer)
-      setDrop({
-        id: Date.now(),
-        image: (e as CustomEvent<string | null>).detail || '/placeholder.svg',
-        dx: target ? target.left + target.width / 2 - window.innerWidth / 2 : 0,
-        dy: target ? target.top + target.height / 2 - window.innerHeight / 2 : -window.innerHeight / 2,
-      })
-      timer = setTimeout(() => setDrop(null), fold ? 2900 : 2300)
+      setDrop({ id, image })
+      timer = setTimeout(() => setDrop(null), fold ? 2900 : 2400)
     }
     window.addEventListener('bag:add', onAdd)
     return () => {
+      latest.current++
       window.removeEventListener('bag:add', onAdd)
       clearTimeout(timer)
     }
-  }, [fold])
+  }, [design, fold])
+
+  // Aim the flight at the navbar bag button, measured once the stage is on screen.
+  function aim(stage: HTMLDivElement | null) {
+    const overlay = root.current
+    const target = document.querySelector('[data-bag-target]')?.getBoundingClientRect()
+    if (!stage || !overlay) return
+    const dx = target ? target.left + target.width / 2 - overlay.clientWidth / 2 : 0
+    // The bag sits a little below the middle of its stage.
+    const from = overlay.clientHeight / 2 + stage.offsetHeight * 0.12
+    const dy = target ? target.top + target.height / 2 - from : -from
+    overlay.style.setProperty('--dx', `${dx}px`)
+    overlay.style.setProperty('--dy', `${dy}px`)
+  }
 
   if (!drop) return null
   return (
-    <div key={drop.id} aria-hidden className={fold ? 'bd bd-folding' : 'bd'} style={{ '--dx': `${drop.dx}px`, '--dy': `${drop.dy}px` } as CSSProperties}>
+    <div key={drop.id} ref={root} aria-hidden className={fold ? 'bd bd-folding' : 'bd'} style={{ '--dx': '0px', '--dy': '-50vh' } as CSSProperties}>
       <div className="bd-x">
         <div className="bd-y">
-          <div className="bd-scale">
-            <div className="bd-shadow" />
-            <div className="bd-bag">
-              <div className="bd-face bd-back" />
-              <Handle className="bd-handle-back" />
-              <div className="bd-face bd-left" />
-              <div className="bd-face bd-right" />
-              <div className="bd-face bd-bottom" />
-              {fold ? <FoldItem src={cutout(drop.image)} /> : <img className="bd-item" src={drop.image} alt="" />}
-              <div className="bd-face bd-front">
-                <span style={{ fontSize: Math.min(26, 240 / name.length), whiteSpace: 'nowrap' }}>{name}</span>
-              </div>
-              <Handle className="bd-handle-front" />
-            </div>
+          <div className="bd-scale" ref={aim}>
+            <BagScene design={design} name={name} garment={drop.image} fold={fold} live />
           </div>
         </div>
       </div>
     </div>
-  )
-}
-
-/** The garment folds its sides in, then its bottom up, and drops into the bag. */
-function FoldItem({ src }: { src: string }) {
-  return (
-    <div className="bd-fold">
-      {['bd-mid-top', 'bd-mid-bottom', 'bd-flap-left', 'bd-flap-right'].map((part) => (
-        <img key={part} className={part} src={src} alt="" />
-      ))}
-    </div>
-  )
-}
-
-function Handle({ className }: { className: string }) {
-  const d = 'M8 60 C8 -8 92 -8 92 60'
-  return (
-    <svg viewBox="0 0 100 64" className={`bd-handle ${className}`}>
-      <path d={d} stroke="var(--bag-deep)" strokeWidth="7" />
-      <path d={d} stroke="var(--bag-hi)" strokeWidth="5" strokeDasharray="3 5" />
-    </svg>
   )
 }
