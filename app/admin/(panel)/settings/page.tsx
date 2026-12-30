@@ -69,16 +69,22 @@ export default async function SettingsPage() {
           </fieldset>
         </div>
         </details>
-        <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
-        <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
-        <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />
-        <Field id="instagram_url" name="instagram_url" label="Instagram URL" value={s.instagram_url} />
-        <Field id="tiktok_url" name="tiktok_url" label="TikTok URL" value={s.tiktok_url} />
+        <details className="rounded-xl border p-4 md:col-span-2">
+          <summary className="cursor-pointer font-display text-lg font-bold">Contact &amp; Social media</summary>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
+            <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
+            <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />
+            <Field id="instagram_url" name="instagram_url" label="Instagram URL" value={s.instagram_url} />
+            <Field id="tiktok_url" name="tiktok_url" label="TikTok URL" value={s.tiktok_url} />
+          </div>
+        </details>
         <Field id="logo" name="logo" label="Logo (max 2 MB)" type="file" />
         <Field id="favicon" name="favicon" label="Favicon" type="file" />
         <Checkbox id="remove_logo" name="remove_logo" label="Remove current logo" />
-        <div className="flex flex-col gap-2 md:col-span-2">
-          <h2 className="font-semibold">Size guide</h2>
+        <details className="rounded-xl border p-4 md:col-span-2">
+          <summary className="cursor-pointer font-display text-lg font-bold">Size guide</summary>
+          <div className="mt-4 flex flex-col gap-2">
           {GUIDE_SIZES.map((size) => {
             const row = s.size_guide.find((r) => r.size === size)
             return (
@@ -89,12 +95,16 @@ export default async function SettingsPage() {
               </div>
             )
           })}
-        </div>
-        <div className="flex flex-col gap-3 md:col-span-2">
+          </div>
+        </details>
+        <details className="rounded-xl border p-4 md:col-span-2">
+          <summary className="cursor-pointer font-display text-lg font-bold">Policies &amp; Terms</summary>
+          <div className="mt-4 flex flex-col gap-3">
           <Area id="return_policy" name="return_policy" label="Return policy" value={s.return_policy} rows={6} />
           <Area id="privacy_policy" name="privacy_policy" label="Privacy policy" value={s.privacy_policy} rows={6} />
           <Area id="terms" name="terms" label="Terms" value={s.terms} rows={6} />
-        </div>
+          </div>
+        </details>
         <SubmitButton className="justify-self-start">Save settings</SubmitButton>
       </ActionForm>
     </div>
