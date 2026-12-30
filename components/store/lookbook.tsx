@@ -5,9 +5,8 @@ import { cn } from '@/lib/utils'
 export function Lookbook({ items }: { items: LookbookItem[] }) {
   if (items.length === 0) return null
   return (
-    <div className="grid gap-4 md:grid-cols-6 md:grid-rows-2">
-      {items.map((item, i) => {
-        const featured = i === 0
+    <div className="grid gap-4 md:grid-cols-3">
+      {items.map((item) => {
         const content = (
           <>
             <img
@@ -24,10 +23,7 @@ export function Lookbook({ items }: { items: LookbookItem[] }) {
             </div>
           </>
         )
-        const className = cn(
-          'group relative block overflow-hidden rounded-3xl bg-card',
-          featured ? 'aspect-[4/5] md:col-span-3 md:row-span-2 md:aspect-auto' : 'aspect-[4/3] md:col-span-3',
-        )
+        const className = cn('group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-card')
         return item.link_url ? (
           <a key={item.id} href={item.link_url} className={className}>
             {content}

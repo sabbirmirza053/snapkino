@@ -87,6 +87,8 @@ export async function saveSettings(fd: FormData) {
       tagline: s(fd, 'tagline', 140),
       default_theme: theme,
       bag_color: toBagColor(s(fd, 'bag_color', 7)),
+      rail_autoplay: bool(fd, 'rail_autoplay'),
+      rail_style: ['round', 'stack'].includes(s(fd, 'rail_style', 10)) ? s(fd, 'rail_style', 10) : 'classic',
       support_phone: s(fd, 'support_phone', 20),
       support_email: email,
       ...Object.fromEntries(links),
@@ -109,16 +111,20 @@ export async function saveSettings(fd: FormData) {
       delete update.default_theme
       ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
     }
-    // Column not added yet: save everything else.
-    const noColumn = error?.code === 'PGRST204' && error.message.includes('bag_color')
-    if (noColumn) {
-      delete update.bag_color
+    // Columns not added yet: save everything else.
+    const missing: string[] = []
+    for (let tries = 0; tries < 3; tries++) {
+      if (error?.code !== 'PGRST204') break
+      const name = ['bag_color', 'rail_autoplay', 'rail_style'].find((c) => c in update && error?.message.includes(c))
+      if (!name) break
+      delete update[name]
+      missing.push(name === 'bag_color' ? 'bag color' : name === 'rail_style' ? 'rail design' : 'autoplay')
       ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
     }
     if (error) return { ok: false, error: error.message }
     revalidateStore()
     if (oldThemes) return { ok: false, error: 'Theme not saved. Run supabase/run-all.sql first.' }
-    if (noColumn) return { ok: false, error: 'Other settings saved. Run supabase/run-all.sql to save the bag color.' }
+    if (missing.length) return { ok: false, error: `Other settings saved. Add the database column to save: ${missing.join(', ')}.` }
     return { ok: true, message: 'Store settings saved.' }
   })
 }
@@ -166,6 +172,15 @@ export async function saveProduct(fd: FormData) {
     }
     if (!stock.size) return { ok: false, error: 'Add at least one size. Use FREE SIZE if the product has only one.' }
     if (stock.size > MAX_SIZES) return { ok: false, error: `A product can have up to ${MAX_SIZES} sizes.` }
+
+    const sales = new Map<string, number | null>()
+    const saleInputs = fd.getAll('size_sale').map((v) => String(v).trim())
+    for (const [i, size] of names.entries()) {
+      if (!size || saleInputs[i] === undefined) continue
+      const sale = saleInputs[i] === '' ? null : Number(saleInputs[i])
+      if (sale !== null && !(sale >= 0 && sale < price)) return { ok: false, error: `Discount price for ${size} must be lower than the regular price.` }
+      sales.set(size, sale)
+    }
 
     // Stock per size as it was when the form was opened ("stock:size").
     const original = new Map<string, number>()
@@ -228,6 +243,10 @@ export async function saveProduct(fd: FormData) {
         if (vErr) return stockFailed(vErr)
         if (!data?.length) conflicts.push(size)
       }
+    }
+    for (const [size, sale_price] of sales) {
+      const { error: sErr } = await supabase.from('product_variants').update({ sale_price }).eq('product_id', productId).eq('size', size)
+      if (sErr) return { ok: false, error: `Product saved but discount failed: ${sErr.message}` }
     }
     // Removed sizes go last, so a failed insert above never leaves a product with no sizes.
     for (const [size, seen] of original) {

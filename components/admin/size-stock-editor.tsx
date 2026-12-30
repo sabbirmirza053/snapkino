@@ -5,7 +5,7 @@ import { Plus, X } from 'lucide-react'
 import { adminInput } from '@/components/admin/action-form'
 import { GUIDE_SIZES, MAX_SIZES, MAX_SIZE_LENGTH, cleanSize, compareSizes } from '@/lib/sizes'
 
-type Row = { key: number; size: string; stock: string }
+type Row = { key: number; size: string; stock: string; sale: string }
 
 const range = (from: number, to: number, step = 1) =>
   Array.from({ length: (to - from) / step + 1 }, (_, i) => String(from + i * step))
@@ -17,11 +17,11 @@ const PRESETS = [
   { label: 'Cap (Free size)', sizes: ['FREE SIZE'] },
 ]
 
-export function SizeStockEditor({ variants }: { variants?: { size: string; stock: number }[] }) {
+export function SizeStockEditor({ variants, discounts }: { variants?: { size: string; stock: number; sale_price?: number | null }[]; discounts?: boolean }) {
   const nextKey = useRef(0)
-  const newRow = (size: string, stock = '0'): Row => ({ key: nextKey.current++, size, stock })
+  const newRow = (size: string, stock = '0', sale = ''): Row => ({ key: nextKey.current++, size, stock, sale })
   const initialRows = () =>
-    variants?.length ? variants.map((v) => newRow(v.size, String(v.stock))) : GUIDE_SIZES.map((s) => newRow(s))
+    variants?.length ? variants.map((v) => newRow(v.size, String(v.stock), v.sale_price == null ? '' : String(Number(v.sale_price)))) : GUIDE_SIZES.map((s) => newRow(s))
   const [rows, setRows] = useState<Row[]>(initialRows)
   const root = useRef<HTMLDivElement>(null)
 
@@ -47,7 +47,7 @@ export function SizeStockEditor({ variants }: { variants?: { size: string; stock
 
   return (
     <div ref={root} className="flex flex-col gap-2 md:col-span-2">
-      <p className="text-xs font-semibold text-muted-foreground">Sizes and stock (type any size: XXL, 42, FREE SIZE)</p>
+      <p className="text-xs font-semibold text-muted-foreground">Sizes and stock (type any size: XXL, 42, FREE SIZE){discounts && '. Third box: discount price for that size, leave empty for none'}</p>
       <div className="flex flex-wrap gap-2">
         {PRESETS.map((p) => (
           <button key={p.label} type="button" className={chip} onClick={() => applyPreset(p.sizes)}>
@@ -63,6 +63,10 @@ export function SizeStockEditor({ variants }: { variants?: { size: string; stock
               onChange={(e) => change(r.key, { size: e.target.value })} className={adminInput} />
             <input name="size_stock" aria-label={`Stock for ${r.size || 'new size'}`} placeholder="Stock" type="number" min={0} step={1} value={r.stock}
               onChange={(e) => change(r.key, { stock: e.target.value })} className={adminInput} />
+            {discounts && (
+              <input name="size_sale" aria-label={`Discount price for ${r.size || 'new size'}`} placeholder="Discount ৳" type="number" min={0} step="any" value={r.sale}
+                onChange={(e) => change(r.key, { sale: e.target.value })} className={adminInput} />
+            )}
             <button type="button" aria-label={`Remove size ${r.size}`} onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}
               className="shrink-0 rounded-lg border p-2 text-destructive">
               <X className="size-4" aria-hidden />

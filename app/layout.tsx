@@ -1,11 +1,11 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Bricolage_Grotesque, Geist } from 'next/font/google'
+import { Archivo, Geist } from 'next/font/google'
 import { Toaster } from '@/components/ui/sonner'
 import { getStoreSettings } from '@/lib/data'
 import './globals.css'
 
-const heading = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-heading', display: 'swap' })
+const heading = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-heading', display: 'swap' })
 const body = Geist({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
 
 export async function generateMetadata(): Promise<Metadata> {

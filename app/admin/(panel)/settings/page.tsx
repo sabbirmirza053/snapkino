@@ -19,15 +19,28 @@ export default async function SettingsPage() {
       <ActionForm action={saveSettings} className={`${card} grid gap-3 md:grid-cols-2`}>
         <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
         <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
-        <section className="flex flex-col gap-5 rounded-xl border p-4 md:col-span-2">
-          <h2 className="font-display text-lg font-bold">Colors</h2>
+        <details className="rounded-xl border p-4 md:col-span-2">
+          <summary className="cursor-pointer font-display text-lg font-bold">Theme &amp; Colors</summary>
+          <div className="mt-4 flex flex-col gap-4">
+          <Checkbox id="rail_autoplay" name="rail_autoplay" label="Autoplay the garment rail" defaultChecked={Boolean(s.rail_autoplay)} />
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Rail Design (all customers see this)</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {([['classic', 'Side Rail'], ['round', 'Round 3D'], ['stack', 'Stacked']] as const).map(([code, label]) => (
+                <label key={code} className="flex cursor-pointer items-center rounded-full border-2 px-2.5 py-1 text-xs has-checked:border-primary has-focus-visible:ring-2">
+                  <input type="radio" name="rail_style" value={code} defaultChecked={(s.rail_style ?? 'classic') === code} className="sr-only" />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         <fieldset className="md:col-span-2">
-          <legend className="mb-2 text-sm font-semibold">Website Color</legend>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          <legend className="mb-2 text-sm font-semibold">Website Theme (all customers see this)</legend>
+          <div className="flex flex-wrap gap-1.5">
             {THEMES.map((t) => (
-              <label key={t.code} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 p-2 text-sm has-checked:border-primary has-focus-visible:ring-2">
+              <label key={t.code} className="flex cursor-pointer items-center gap-2 rounded-full border-2 px-2.5 py-1 text-xs has-checked:border-primary has-focus-visible:ring-2">
                 <input type="radio" name="default_theme" value={t.code} defaultChecked={s.default_theme === t.code} className="sr-only" />
-                <span aria-hidden className="size-6 shrink-0 rounded-full border" style={{ background: t.swatch }} />
+                <span aria-hidden className="size-4 shrink-0 rounded-full border" style={{ background: t.swatch }} />
                 {t.label}
               </label>
             ))}
@@ -35,11 +48,11 @@ export default async function SettingsPage() {
         </fieldset>
         <fieldset className="md:col-span-2">
           <legend className="mb-2 text-sm font-semibold">Bag Animation Color</legend>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <div className="flex flex-wrap gap-1.5">
             {BAG_COLORS.map(([hex, label]) => (
-              <label key={hex} className="flex cursor-pointer items-center gap-2 rounded-lg border-2 p-2 text-sm has-checked:border-primary has-focus-visible:ring-2">
+              <label key={hex} className="flex cursor-pointer items-center gap-2 rounded-full border-2 px-2.5 py-1 text-xs has-checked:border-primary has-focus-visible:ring-2">
                 <input type="radio" name="bag_color" value={hex} defaultChecked={toBagColor(s.bag_color) === hex} className="sr-only" />
-                <span aria-hidden className="size-6 shrink-0 rounded-full border" style={{ background: hex }} />
+                <span aria-hidden className="size-4 shrink-0 rounded-full border" style={{ background: hex }} />
                 {label}
               </label>
             ))}
@@ -50,7 +63,8 @@ export default async function SettingsPage() {
             <AdminThemePicker />
             <p className="mt-2 text-xs text-muted-foreground">Changes right away, on this device only.</p>
           </fieldset>
-        </section>
+        </div>
+        </details>
         <Field id="support_phone" name="support_phone" label="Support phone" value={s.support_phone} />
         <Field id="support_email" name="support_email" label="Support email" value={s.support_email} />
         <Field id="facebook_url" name="facebook_url" label="Facebook URL" value={s.facebook_url} />

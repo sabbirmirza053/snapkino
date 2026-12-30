@@ -1,5 +1,7 @@
 export type Size = string
 
+export type RailStyle = 'classic' | 'round' | 'stack'
+
 export type ThemeCode = 'cyan' | 'sand' | 'sky' | 'obsidian' | 'forest' | 'terracotta' | 'slate' | 'plum' | 'navy'
 
 export interface ColorSwatch {
@@ -11,6 +13,8 @@ export interface Variant {
   id: string
   size: Size
   stock: number
+  /** Discount price for this size only. Missing until the database column exists. */
+  sale_price?: number | null
 }
 
 export interface Product {
@@ -45,6 +49,8 @@ export interface StoreSettings {
   favicon_url: string | null
   default_theme: ThemeCode
   bag_color?: string | null
+  rail_autoplay?: boolean
+  rail_style?: RailStyle
   support_phone: string
   support_email: string
   facebook_url: string

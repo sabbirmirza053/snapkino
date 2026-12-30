@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
-    .select('id, name, price, front_image_url, product_variants(size, stock)')
+    .select('id, name, price, front_image_url, product_variants(*)')
     .in('id', ids)
     .eq('is_active', true)
   if (error) return NextResponse.json({ error: 'Could not check your bag.' }, { status: 500 })
