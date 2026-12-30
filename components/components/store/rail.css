@@ -1,0 +1,60 @@
+/* Side-hung garments on a chrome rail; the highlighted one turns to face front. */
+.rail-bar { position: absolute; left: 2%; right: 2%; top: 0; height: 9px; border-radius: 99px;
+  background: linear-gradient(#fff, #cfd4da 45%, #7d858f); box-shadow: 0 6px 10px rgb(0 40 60 / .25); }
+.rail-bar::before, .rail-bar::after { content: ''; position: absolute; top: -4px; width: 12px; height: 17px; border-radius: 4px;
+  background: linear-gradient(90deg, #8d949d, #fff, #8d949d); }
+.rail-bar::before { left: 0; } .rail-bar::after { right: 0; }
+.rail-track { position: relative; overflow-x: auto; scrollbar-width: none; padding: 0 3rem 1.5rem; }
+.rail-list { display: flex; width: max-content; margin: 0 auto; padding: 0 4.5rem; align-items: flex-start; }
+.rail-item { position: relative; flex: none; width: 4.25rem; height: 22rem; transition: width .45s cubic-bezier(.2,.8,.2,1); }
+.rail-item.on { width: 11rem; z-index: 10; }
+.rail-item::before { content: ''; position: absolute; top: 0; left: 50%; width: 11px; height: 22px; margin-left: -8px; border: 2px solid #6f7883; border-bottom: 0; border-left-color: transparent; border-radius: 8px 8px 0 0; }
+.rail-btn { position: absolute; top: 14px; left: 50%; width: 14rem; height: 100%; margin-left: -7rem; pointer-events: none; }
+.rail-img { width: 100%; height: 100%; object-fit: contain; object-position: top; transform-origin: top center;
+  transform: scaleX(.3); filter: drop-shadow(0 14px 10px rgb(0 40 60 / .3)) brightness(.95); pointer-events: none;
+  transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .45s; }
+.rail-hit { position: absolute; top: 0; bottom: 0; left: 50%; width: 4.25rem; transform: translateX(-50%); pointer-events: auto; }
+.rail-item.on .rail-hit { width: 11rem; }
+.rail-item.on .rail-img { transform: scaleX(1); filter: drop-shadow(0 22px 16px rgb(0 40 60 / .35)); }
+.rail-tag { position: absolute; top: 3.4rem; left: 50%; transform: translateX(-30%) rotate(-7deg); z-index: 2;
+  background: #fff; color: #111; border-radius: 4px; padding: 2px 7px; font-size: 11px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 3px 8px rgb(0 0 0 / .2); }
+@media (min-width: 768px) {
+  .rail-item { width: 5rem; height: 27rem; } .rail-item.on { width: 14rem; }
+  .rail-btn { width: 18rem; margin-left: -9rem; }
+  .rail-hit { width: 5rem; } .rail-item.on .rail-hit { width: 14rem; }
+}
+@media (prefers-reduced-motion: reduce) { .rail-item, .rail-img { transition: none; } }
+
+/* Round and stacked rail designs */
+.rail3d { position: relative; height: 24rem; overflow: hidden; touch-action: pan-y; user-select: none; cursor: grab;
+  --radius: 8.5rem; --gap: 2.6rem; }
+.rail3d-item { position: absolute; top: 14px; left: 50%; width: 15rem; height: 21rem; margin-left: -7.5rem; transform-origin: top center;
+  transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .35s, filter .5s; }
+.rail3d-item button { position: relative; display: block; width: 100%; height: 100%; }
+.rail3d-item img { width: 100%; height: 100%; object-fit: contain; object-position: top; pointer-events: none;
+  filter: drop-shadow(0 16px 12px rgb(0 30 45 / .35)); }
+.rail3d-round { height: 27rem; --radius: 9rem; --tilt: 2.4rem; }
+.rail3d-round .rail3d-item { top: 4rem; width: 11.5rem; margin-left: -5.75rem; height: 17rem; }
+.rail3d-ring { position: absolute; left: 50%; top: 4rem; width: calc(var(--radius) * 2); height: calc(var(--tilt) * 2);
+  transform: translate(-50%, -50%); border-radius: 50%; border: 5px solid #b9c0c8; border-bottom-color: #f4f6f8;
+  box-shadow: 0 4px 8px rgb(0 0 0 / .6), inset 0 2px 3px rgb(0 0 0 / .5); }
+.rail3d-round .rail-tag { top: 1.6rem; border-radius: 6px; }
+.rail3d-round .rail3d-item::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: -3.2rem; height: 1.6rem;
+  border-radius: 50%; background: rgb(0 0 0 / .55); filter: blur(10px); }
+.rail3d-hint { position: absolute; bottom: .75rem; left: 0; right: 0; text-align: center; font-size: 12px; color: #e8eaed; pointer-events: none; }
+
+/* Dark studio with a lit, misty floor, used by the round rail */
+.scene-studio { background:
+  radial-gradient(ellipse 55% 9% at 50% 76%, rgb(215 218 222 / .45), transparent),
+  radial-gradient(ellipse 90% 16% at 30% 82%, rgb(190 193 198 / .28), transparent),
+  radial-gradient(ellipse 70% 45% at 50% 30%, rgb(120 122 128 / .45), transparent),
+  linear-gradient(#17181b 0%, #2a2b2f 45%, #55575c 72%, #25262a 100%); }
+@media (min-width: 768px) {
+  .rail3d { height: 30rem; --radius: 22rem; --gap: 6rem; }
+  .rail3d-item { width: 20rem; height: 27rem; margin-left: -10rem; }
+  .rail3d-round { height: 33rem; --radius: 21rem; --tilt: 4rem; }
+  .rail3d-round .rail3d-item { top: 5.5rem; width: 15rem; margin-left: -7.5rem; height: 21rem; }
+  .rail3d-ring { top: 5.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .rail3d-item { transition: none; } }
