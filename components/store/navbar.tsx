@@ -16,19 +16,25 @@ const NAV = [
 export function Navbar({
   storeName,
   logoUrl,
+  tickerText,
 }: {
   storeName: string
   logoUrl: string | null
+  tickerText?: string | null
 }) {
   const { count, setOpen } = useCart()
   const [menuOpen, setMenuOpen] = useState(false)
 
+  const line = tickerText || `${storeName} — slide along the rail — tap any piece for front and back — cash on delivery available`
+  // Short text is repeated so the moving line never shows a gap; longer lines take longer, keeping one speed.
+  const run = `${line} — `.repeat(Math.max(2, Math.ceil(220 / (line.length + 3))))
+
   return (
     <header className="no-print sticky top-0 z-40 bg-[var(--nav)]">
       <div aria-hidden className="overflow-hidden bg-black py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-white">
-        <div className="ticker flex w-max whitespace-nowrap">
+        <div className="ticker flex w-max whitespace-nowrap" style={{ animationDuration: `${run.length * 0.14}s` }}>
           {[0, 1].map((i) => (
-            <span key={i} className="px-6">{`${storeName} — slide along the rail — tap any piece for front and back — cash on delivery available — `.repeat(2)}</span>
+            <span key={i} className="px-6">{run}</span>
           ))}
         </div>
       </div>

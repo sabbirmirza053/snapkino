@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import './bag-drop.css'
 
-export function BagDrop() {
+export function BagDrop({ name }: { name: string }) {
   const [drop, setDrop] = useState<{ id: number; image: string; dx: number; dy: number } | null>(null)
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export function BagDrop() {
               <div className="bd-face bd-bottom" />
               <img className="bd-item" src={drop.image} alt="" />
               <div className="bd-face bd-front">
-                <span>SnapKino</span>
+                <span style={{ fontSize: Math.min(26, 240 / name.length), whiteSpace: 'nowrap' }}>{name}</span>
               </div>
               <Handle className="bd-handle-front" />
             </div>

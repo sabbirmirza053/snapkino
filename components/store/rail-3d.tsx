@@ -22,6 +22,7 @@ export function Rail3D({ variant, list, active, onSelect, onOpen, onBusy }: {
   const slots = variant === 'round' && n ? Array.from({ length: n * Math.ceil(10 / n) }, (_, i) => i % n) : list.map((_, i) => i)
   const m = slots.length
   const [slot, setSlot] = useState(active)
+  const [hover, setHover] = useState<number | null>(null)
   const front = variant === 'round' ? ((slot % m) + m) % m : active
   // Arrows, autoplay and filters change `active`: turn the short way round to it.
   useEffect(() => {
@@ -85,6 +86,8 @@ export function Rail3D({ variant, list, active, onSelect, onOpen, onBusy }: {
                 type="button"
                 tabIndex={hidden || i >= n ? -1 : 0}
                 aria-label={`${p.name}, ${formatBDT(p.price)}`}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(i)}
+                onPointerLeave={() => setHover(null)}
                 onClick={() => {
                   if (dragged.current) return
                   if (i === front) return onOpen(p)
@@ -96,7 +99,7 @@ export function Rail3D({ variant, list, active, onSelect, onOpen, onBusy }: {
                   onSelect(index)
                 }}
               >
-                <img src={cutout(p.front_image_url)} alt="" draggable={false} />
+                <img src={cutout((hover === i && p.back_image_url) || p.front_image_url)} alt="" draggable={false} />
                 {(i === front || variant === 'round') && <span aria-hidden className="rail-tag">{formatBDT(p.price)}</span>}
               </button>
             </li>
