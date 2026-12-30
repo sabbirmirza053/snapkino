@@ -88,6 +88,7 @@ export async function saveSettings(fd: FormData) {
       default_theme: theme,
       bag_color: toBagColor(s(fd, 'bag_color', 7)),
       rail_autoplay: bool(fd, 'rail_autoplay'),
+      rail_style: ['round', 'stack'].includes(s(fd, 'rail_style', 10)) ? s(fd, 'rail_style', 10) : 'classic',
       support_phone: s(fd, 'support_phone', 20),
       support_email: email,
       ...Object.fromEntries(links),
@@ -112,12 +113,12 @@ export async function saveSettings(fd: FormData) {
     }
     // Columns not added yet: save everything else.
     const missing: string[] = []
-    for (const column of ['bag_color', 'rail_autoplay']) {
+    for (let tries = 0; tries < 3; tries++) {
       if (error?.code !== 'PGRST204') break
-      const name = ['bag_color', 'rail_autoplay'].find((c) => c in update && error?.message.includes(c))
+      const name = ['bag_color', 'rail_autoplay', 'rail_style'].find((c) => c in update && error?.message.includes(c))
       if (!name) break
       delete update[name]
-      missing.push(name === 'bag_color' ? 'bag color' : 'autoplay')
+      missing.push(name === 'bag_color' ? 'bag color' : name === 'rail_style' ? 'rail design' : 'autoplay')
       ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
     }
     if (error) return { ok: false, error: error.message }

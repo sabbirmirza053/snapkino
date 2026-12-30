@@ -1,5 +1,7 @@
 export type Size = string
 
+export type RailStyle = 'classic' | 'round' | 'stack'
+
 export type ThemeCode = 'cyan' | 'sand' | 'sky' | 'obsidian' | 'forest' | 'terracotta' | 'slate' | 'plum' | 'navy'
 
 export interface ColorSwatch {
@@ -46,6 +48,7 @@ export interface StoreSettings {
   default_theme: ThemeCode
   bag_color?: string | null
   rail_autoplay?: boolean
+  rail_style?: RailStyle
   support_phone: string
   support_email: string
   facebook_url: string

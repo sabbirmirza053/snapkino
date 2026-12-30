@@ -15,7 +15,7 @@ export default async function HomePage() {
       <section id="overview">
         <h1 className="sr-only">{settings.store_name}: {settings.tagline}</h1>
         <div id="pool-rail" className="scroll-mt-28">
-          <GarmentRail products={railProducts.length ? railProducts : products} logoUrl={settings.logo_url} autoplay={Boolean(settings.rail_autoplay)} />
+          <GarmentRail products={railProducts.length ? railProducts : products} logoUrl={settings.logo_url} autoplay={Boolean(settings.rail_autoplay)} variant={settings.rail_style} />
         </div>
       </section>
 

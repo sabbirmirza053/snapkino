@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import './rail.css'
+import { Rail3D } from '@/components/store/rail-3d'
 import { useCart } from '@/components/store/cart-context'
 import { useQuickView } from '@/components/store/quick-view-context'
 import { cutout } from '@/lib/cutout'
 import { formatBDT } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { Product } from '@/lib/types'
+import type { Product, RailStyle } from '@/lib/types'
 
-export function GarmentRail({ products, logoUrl, autoplay }: { products: Product[]; logoUrl: string | null; autoplay: boolean }) {
+export function GarmentRail({ products, logoUrl, autoplay, variant = 'classic' }: { products: Product[]; logoUrl: string | null; autoplay: boolean; variant?: RailStyle }) {
   const { open } = useQuickView()
   const { isOpen } = useCart()
   const [category, setCategory] = useState('All')
@@ -20,7 +21,7 @@ export function GarmentRail({ products, logoUrl, autoplay }: { products: Product
   const list = category === 'All' ? products : products.filter((p) => p.category === category)
   const current = list[active] ?? list[0]
   const track = useRef<HTMLDivElement>(null)
-  const scroll = (dir: number) => (swiping.current = true, track.current)?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: 'smooth' })
+  const scroll = (dir: number) => variant !== 'classic' ? setActive((a) => (a + dir + list.length) % list.length) : (swiping.current = true, track.current)?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: 'smooth' })
 
   // Phones have no hover: swiping turns the garment in focus, a tap turns one, a second tap opens it.
   const touch = useRef(false)
@@ -67,9 +68,13 @@ export function GarmentRail({ products, logoUrl, autoplay }: { products: Product
         </div>
       </div>
 
-      <div className="scene relative flex min-h-[34rem] flex-col justify-between overflow-hidden md:min-h-[40rem]">
-        <div aria-hidden className="arch absolute inset-x-[5%] top-8 bottom-24" />
-        <div aria-hidden className="leaves"><i /><i /><i /></div>
+      <div className={cn(variant === 'round' ? 'scene-studio' : 'scene', 'relative flex min-h-[34rem] flex-col justify-between overflow-hidden md:min-h-[40rem]')}>
+        {variant !== 'round' && (
+          <>
+            <div aria-hidden className="arch absolute inset-x-[5%] top-8 bottom-24" />
+            <div aria-hidden className="leaves"><i /><i /><i /></div>
+          </>
+        )}
         <div aria-hidden className="relative grid h-32 place-items-end justify-center">
           {logoUrl ? (
             <img src={logoUrl} alt="" className="h-24 opacity-90" />
@@ -83,13 +88,16 @@ export function GarmentRail({ products, logoUrl, autoplay }: { products: Product
         </div>
 
         <div className="relative">
-          <div aria-hidden className="rail-bar" />
+          {variant !== 'round' && <div aria-hidden className="rail-bar" />}
           {[-1, 1].map((dir) => (
             <button key={dir} type="button" aria-label={dir < 0 ? 'Scroll left' : 'Scroll right'} onClick={() => { setBusy(true); scroll(dir) }}
               className={cn('absolute top-1/2 z-20 grid size-10 place-items-center rounded-full bg-white/90 text-2xl text-black shadow', dir < 0 ? 'left-2' : 'right-2')}>
               {dir < 0 ? '‹' : '›'}
             </button>
           ))}
+          {variant !== 'classic' ? (
+            <Rail3D variant={variant} list={list} active={list[active] ? active : 0} onSelect={setActive} onOpen={open} onBusy={setBusy} />
+          ) : (
           <div ref={track} className="rail-track" onScroll={followSwipe} onTouchStart={() => { swiping.current = true; setBusy(true) }} onPointerEnter={(e) => e.pointerType === 'mouse' && setBusy(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && setBusy(false)} onWheel={() => { swiping.current = false }}>
             <ul aria-label="Garment rail" className="rail-list">
               {list.map((p, i) => {
@@ -117,10 +125,11 @@ export function GarmentRail({ products, logoUrl, autoplay }: { products: Product
               })}
             </ul>
           </div>
+          )}
         </div>
 
         {current ? (
-          <div className="relative flex flex-col items-center gap-2 py-5 text-center text-black">
+          <div className={cn('relative flex flex-col items-center gap-2 py-5 text-center', variant === 'round' ? 'text-white' : 'text-black')}>
             <p className="font-semibold">{current.name}</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => open(current)} className="rounded-full bg-white px-4 py-2 text-sm font-semibold">View product</button>

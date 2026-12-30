@@ -23,6 +23,17 @@ export default async function SettingsPage() {
           <summary className="cursor-pointer font-display text-lg font-bold">Theme &amp; Colors</summary>
           <div className="mt-4 flex flex-col gap-4">
           <Checkbox id="rail_autoplay" name="rail_autoplay" label="Autoplay the garment rail" defaultChecked={Boolean(s.rail_autoplay)} />
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Rail Design (all customers see this)</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {([['classic', 'Side Rail'], ['round', 'Round 3D'], ['stack', 'Stacked']] as const).map(([code, label]) => (
+                <label key={code} className="flex cursor-pointer items-center rounded-full border-2 px-2.5 py-1 text-xs has-checked:border-primary has-focus-visible:ring-2">
+                  <input type="radio" name="rail_style" value={code} defaultChecked={(s.rail_style ?? 'classic') === code} className="sr-only" />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         <fieldset className="md:col-span-2">
           <legend className="mb-2 text-sm font-semibold">Website Theme (all customers see this)</legend>
           <div className="flex flex-wrap gap-1.5">
