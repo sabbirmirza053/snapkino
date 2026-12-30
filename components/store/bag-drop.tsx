@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState, type CSSProperties } from 'react'
+import { cutout } from '@/lib/cutout'
 import './bag-drop.css'
 
-export function BagDrop({ name }: { name: string }) {
+export function BagDrop({ name, fold = false }: { name: string; fold?: boolean }) {
   const [drop, setDrop] = useState<{ id: number; image: string; dx: number; dy: number } | null>(null)
 
   useEffect(() => {
@@ -18,18 +19,18 @@ export function BagDrop({ name }: { name: string }) {
         dx: target ? target.left + target.width / 2 - window.innerWidth / 2 : 0,
         dy: target ? target.top + target.height / 2 - window.innerHeight / 2 : -window.innerHeight / 2,
       })
-      timer = setTimeout(() => setDrop(null), 2300)
+      timer = setTimeout(() => setDrop(null), fold ? 2900 : 2300)
     }
     window.addEventListener('bag:add', onAdd)
     return () => {
       window.removeEventListener('bag:add', onAdd)
       clearTimeout(timer)
     }
-  }, [])
+  }, [fold])
 
   if (!drop) return null
   return (
-    <div key={drop.id} aria-hidden className="bd" style={{ '--dx': `${drop.dx}px`, '--dy': `${drop.dy}px` } as CSSProperties}>
+    <div key={drop.id} aria-hidden className={fold ? 'bd bd-folding' : 'bd'} style={{ '--dx': `${drop.dx}px`, '--dy': `${drop.dy}px` } as CSSProperties}>
       <div className="bd-x">
         <div className="bd-y">
           <div className="bd-scale">
@@ -40,7 +41,7 @@ export function BagDrop({ name }: { name: string }) {
               <div className="bd-face bd-left" />
               <div className="bd-face bd-right" />
               <div className="bd-face bd-bottom" />
-              <img className="bd-item" src={drop.image} alt="" />
+              {fold ? <FoldItem src={cutout(drop.image)} /> : <img className="bd-item" src={drop.image} alt="" />}
               <div className="bd-face bd-front">
                 <span style={{ fontSize: Math.min(26, 240 / name.length), whiteSpace: 'nowrap' }}>{name}</span>
               </div>
@@ -49,6 +50,17 @@ export function BagDrop({ name }: { name: string }) {
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** The garment folds its sides in, then its bottom up, and drops into the bag. */
+function FoldItem({ src }: { src: string }) {
+  return (
+    <div className="bd-fold">
+      {['bd-mid-top', 'bd-mid-bottom', 'bd-flap-left', 'bd-flap-right'].map((part) => (
+        <img key={part} className={part} src={src} alt="" />
+      ))}
     </div>
   )
 }

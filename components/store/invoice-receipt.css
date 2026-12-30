@@ -1,0 +1,4 @@
+.receipt-slot { overflow: hidden; border-radius: 1rem; border-top: 10px solid #5e1226; background: #8c1d38; }
+.receipt-paper { display: block; width: 100%; height: auto; animation: receipt-print 2s 0.2s cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+@keyframes receipt-print { from { transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .receipt-paper { animation: none; } }

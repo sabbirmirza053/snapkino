@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CheckCircle2 } from 'lucide-react'
+import { InvoiceReceipt } from '@/components/store/invoice-receipt'
 import { PrintButton } from '@/components/store/print-button'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getStoreSettings } from '@/lib/data'
@@ -39,6 +40,10 @@ export default async function ReceiptPage({
 
   const methodLabel = { bkash: 'bKash', nagad: 'Nagad', cod: 'Cash on Delivery', card: 'Card' }[order.payment_method]
 
+  // Only the fields the picture needs are sent to the browser.
+  const { order_number, created_at, customer_name, phone, address, thana, district, delivery_note, payment_method, payment_status, trx_id, subtotal, discount, coupon_code, shipping_fee, total, order_items } = order
+  const receiptOrder = { order_number, created_at, customer_name, phone, address, thana, district, delivery_note, payment_method, payment_status, trx_id, subtotal, discount, coupon_code, shipping_fee, total, order_items }
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <div className="no-print mb-6 flex flex-col items-center gap-2 text-center">
@@ -51,7 +56,10 @@ export default async function ReceiptPage({
         </p>
       </div>
 
-      <article className="rounded-3xl border bg-card p-6 text-card-foreground md:p-8" aria-label="Invoice">
+      <InvoiceReceipt order={receiptOrder} storeName={settings.store_name} phone={settings.support_phone} email={settings.support_email} methodLabel={methodLabel} />
+
+      {/* Text version: used for printing and screen readers. */}
+      <article className="sr-only rounded-3xl border bg-card p-6 text-card-foreground print:not-sr-only md:p-8" aria-label="Invoice">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
           <div>
             <p className="font-display text-2xl font-bold">{settings.store_name}</p>

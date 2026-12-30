@@ -20,7 +20,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           <Footer settings={settings} />
         </div>
         <div style={bagTones(settings.bag_color)}>
-          <BagDrop name={settings.bag_name || settings.store_name} />
+          <BagDrop name={settings.bag_name || settings.store_name} fold={Boolean(settings.fold_bag)} />
         </div>
         <BagDrawer freeThreshold={settings.free_delivery_threshold} />
       </QuickViewProvider>
