@@ -2,6 +2,7 @@
 
 import { THEMES } from '@/lib/themes'
 import { toBagColor } from '@/lib/bag'
+import { toBagDesign } from '@/lib/bag-designs'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { AdminAuthError, requireAdmin } from '@/lib/auth'
@@ -90,6 +91,7 @@ export async function saveSettings(fd: FormData) {
       ticker_text: s(fd, 'ticker_text', 300),
       default_theme: theme,
       bag_color: toBagColor(s(fd, 'bag_color', 7)),
+      ...(fd.has('bag_design') && { bag_design: toBagDesign(s(fd, 'bag_design', 30)).id }),
       rail_autoplay: bool(fd, 'rail_autoplay'),
       fold_bag: bool(fd, 'fold_bag'),
       rail_style: ['round', 'stack'].includes(s(fd, 'rail_style', 10)) ? s(fd, 'rail_style', 10) : 'classic',
@@ -118,12 +120,12 @@ export async function saveSettings(fd: FormData) {
     }
     // Columns not added yet: save everything else.
     const missing: string[] = []
-    for (let tries = 0; tries < 6; tries++) {
+    for (let tries = 0; tries < 7; tries++) {
       if (error?.code !== 'PGRST204') break
-      const name = ['fold_bag', 'bag_color', 'rail_autoplay', 'rail_style', 'bag_name', 'ticker_text'].find((c) => c in update && error?.message.includes(c))
+      const name = ['fold_bag', 'bag_design', 'bag_color', 'rail_autoplay', 'rail_style', 'bag_name', 'ticker_text'].find((c) => c in update && error?.message.includes(c))
       if (!name) break
       delete update[name]
-      missing.push(name === 'fold_bag' ? 'fold animation (run supabase/fold-bag.sql)' : name === 'bag_color' ? 'bag color' : name === 'rail_style' ? 'rail design' : name === 'bag_name' ? 'bag name (run supabase/store-updates.sql)' : name === 'ticker_text' ? 'ticker text (run supabase/store-updates.sql)' : 'autoplay')
+      missing.push(name === 'bag_design' ? 'bag design (run supabase/bag-design.sql)' : name === 'fold_bag' ? 'fold animation (run supabase/fold-bag.sql)' : name === 'bag_color' ? 'bag color' : name === 'rail_style' ? 'rail design' : name === 'bag_name' ? 'bag name (run supabase/store-updates.sql)' : name === 'ticker_text' ? 'ticker text (run supabase/store-updates.sql)' : 'autoplay')
       ;({ error } = await supabase.from('store_settings').update(update).eq('id', 1))
     }
     if (error) return { ok: false, error: error.message }
