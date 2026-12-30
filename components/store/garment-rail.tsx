@@ -19,7 +19,27 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
   const list = category === 'All' ? products : products.filter((p) => p.category === category)
   const current = list[active] ?? list[0]
   const track = useRef<HTMLDivElement>(null)
-  const scroll = (dir: number) => track.current?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: 'smooth' })
+  const scroll = (dir: number) => (swiping.current = true, track.current)?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: 'smooth' })
+
+  // Phones have no hover: swiping turns the garment in focus, a tap turns one, a second tap opens it.
+  const touch = useRef(false)
+  const swiping = useRef(false)
+  function followSwipe() {
+    const box = track.current
+    if (!box || !swiping.current || auto) return
+    const max = box.scrollWidth - box.clientWidth
+    if (max <= 0) return
+    // The focus point travels from the left edge to the right edge, so the end garments can be reached too.
+    const x = box.getBoundingClientRect().left + box.clientWidth * Math.min(1, Math.max(0, box.scrollLeft / max))
+    let best = 0
+    let dist = Infinity
+    box.querySelectorAll('li').forEach((li, i) => {
+      const r = li.getBoundingClientRect()
+      const d = Math.abs(r.left + r.width / 2 - x)
+      if (d < dist) { best = i; dist = d }
+    })
+    setActive(best)
+  }
 
   // Keep the highlighted garment in view while autoplay runs, without moving the page.
   useEffect(() => {
@@ -73,7 +93,7 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
               {dir < 0 ? '‹' : '›'}
             </button>
           ))}
-          <div ref={track} className="rail-track">
+          <div ref={track} className="rail-track" onScroll={followSwipe} onTouchStart={() => { swiping.current = true }} onWheel={() => { swiping.current = false }}>
             <ul aria-label="Garment rail" className="rail-list">
               {list.map((p, i) => {
                 const on = p.id === current?.id
@@ -86,7 +106,11 @@ export function GarmentRail({ products, logoUrl, defaultTheme }: { products: Pro
                         aria-label={`${p.name}, ${formatBDT(p.price)}`}
                         onPointerEnter={(e) => e.pointerType === 'mouse' && setActive(i)}
                         onFocus={(e) => e.currentTarget.matches(':focus-visible') && setActive(i)}
-                        onClick={() => open(p)}
+                        onPointerDown={(e) => { touch.current = e.pointerType !== 'mouse' }}
+                        onClick={() => {
+                          if (touch.current && !on) { swiping.current = false; setActive(i) } else open(p)
+                          touch.current = false
+                        }}
                         className="rail-hit"
                       />
                     </div>
