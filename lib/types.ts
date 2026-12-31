@@ -1,4 +1,4 @@
-import type { VisualColumns } from '@/lib/visual-presets'
+import type { BagDesignId } from '@/lib/bag-designs'
 
 export type Size = string
 
@@ -44,7 +44,7 @@ export interface SizeGuideRow {
   shoulder: string
 }
 
-export interface StoreSettings extends VisualColumns {
+export interface StoreSettings {
   store_name: string
   tagline: string
   bag_name?: string | null
@@ -53,6 +53,7 @@ export interface StoreSettings extends VisualColumns {
   favicon_url: string | null
   default_theme: ThemeCode
   bag_color?: string | null
+  bag_design?: BagDesignId | null
   fold_bag?: boolean
   rail_autoplay?: boolean
   rail_style?: RailStyle
