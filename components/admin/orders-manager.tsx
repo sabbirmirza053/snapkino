@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { CheckCircle2, ChevronDown, ClipboardCopy, Download, XCircle } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ClipboardCopy, Download, Phone, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { ActionForm, Checkbox, FieldLabel, SubmitButton, adminInput, useRunAction } from '@/components/admin/action-form'
 import { setPaymentVerification, updateOrder } from '@/lib/admin/actions'
@@ -130,15 +130,25 @@ export function OrdersManager({ orders, filters, role }: { orders: Order[]; filt
           const open = openId === o.id
           return (
             <li key={o.id} className="overflow-hidden rounded-2xl border bg-card">
-              <label className="flex items-center gap-2 px-4 pt-3 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={selected.includes(o.id)}
-                  onChange={(e) => setSelected((ids) => (e.target.checked ? [...ids, o.id] : ids.filter((i) => i !== o.id)))}
-                />
-                Select
-              </label>
+              <div className="flex items-center justify-between gap-3 px-4 pt-3">
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={selected.includes(o.id)}
+                    onChange={(e) => setSelected((ids) => (e.target.checked ? [...ids, o.id] : ids.filter((i) => i !== o.id)))}
+                  />
+                  Select
+                </label>
+                {/* Opens the phone's dialer with the number filled in. */}
+                <a
+                  href={`tel:${o.phone.replace(/[^\d+]/g, '')}`}
+                  aria-label={`Call ${o.customer_name} on ${o.phone}`}
+                  className="flex items-center gap-1.5 rounded-full bg-success px-4 py-2 text-sm font-semibold text-primary-foreground"
+                >
+                  <Phone className="size-4" aria-hidden /> Call
+                </a>
+              </div>
               <button
                 type="button"
                 onClick={() => setOpenId(open ? null : o.id)}
