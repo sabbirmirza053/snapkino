@@ -1,9 +1,11 @@
+import { BagDesignPicker } from '@/components/admin/bag-design-picker'
 import { StorageUsage } from '@/components/admin/storage-usage'
 import { AdminThemePicker } from '@/components/admin/admin-nav'
 import { ActionForm, Checkbox, SubmitButton } from '@/components/admin/action-form'
 import { Area, Field, PageHeader, card } from '@/components/admin/ui'
 import { saveSettings } from '@/lib/admin/actions'
 import { BAG_COLORS, toBagColor } from '@/lib/bag'
+import { toBagDesign } from '@/lib/bag-designs'
 import { THEMES } from '@/lib/themes'
 import { requirePage } from '@/lib/auth'
 import { getStoreSettings } from '@/lib/data'
@@ -20,6 +22,13 @@ export default async function SettingsPage() {
         <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
         <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
         <Field id="bag_name" name="bag_name" label="Bag name (empty = store name)" value={s.bag_name ?? ''} />
+        <label htmlFor="fold_bag" className="flex cursor-pointer items-center justify-between gap-3 self-end rounded-xl border p-3 text-sm font-medium">
+          <span>
+            Fold-into-bag animation
+            <span className="block text-xs text-muted-foreground">Off = the usual bag animation</span>
+          </span>
+          <input id="fold_bag" type="checkbox" role="switch" name="fold_bag" defaultChecked={Boolean(s.fold_bag)} className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-zinc-300 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:transition-transform checked:bg-primary checked:before:translate-x-5" />
+        </label>
         <div className="md:col-span-2">
           <Field id="ticker_text" name="ticker_text" label="Top moving line text (empty = default)" value={s.ticker_text ?? ''} />
         </div>
@@ -50,8 +59,9 @@ export default async function SettingsPage() {
             ))}
           </div>
         </fieldset>
+        <BagDesignPicker value={toBagDesign(s.bag_design).id} name={s.bag_name || s.store_name} fold={Boolean(s.fold_bag)} />
         <fieldset className="md:col-span-2">
-          <legend className="mb-2 text-sm font-semibold">Bag Animation Color</legend>
+          <legend className="mb-2 text-sm font-semibold">Bag Count Badge Color</legend>
           <div className="flex flex-wrap gap-1.5">
             {BAG_COLORS.map(([hex, label]) => (
               <label key={hex} className="flex cursor-pointer items-center gap-2 rounded-full border-2 px-2.5 py-1 text-xs has-checked:border-primary has-focus-visible:ring-2">

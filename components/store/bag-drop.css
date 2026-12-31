@@ -1,37 +1,70 @@
+/* Flight: the overlay drops the garment, then carries the bag to the navbar. */
 .bd { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; pointer-events: none; }
-.bd-x { animation: bd-x 0.7s 1.55s cubic-bezier(0.5, 0, 0.9, 0.6) forwards; will-change: transform; }
-.bd-y { animation: bd-y 0.7s 1.55s cubic-bezier(0.2, -0.6, 0.6, 1) forwards; }
-.bd-scale { position: relative; width: 180px; height: 210px; perspective: 900px; animation: bd-in 0.25s ease-out both, bd-shrink 0.7s 1.55s ease-in forwards; }
-.bd-bag { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(-16deg) rotateY(-18deg); animation: bd-settle 0.45s 1.1s ease-in-out; }
-.bd-face { position: absolute; box-sizing: border-box; }
-.bd-front, .bd-back { inset: 0; border-radius: 3px; }
-.bd-front { transform: translateZ(35px); display: grid; place-items: center; border-top: 5px solid var(--bag-hi);
-  background: linear-gradient(115deg, transparent 18%, rgb(255 255 255 / 0.2) 30%, transparent 44%), linear-gradient(170deg, var(--bag-hi), var(--bag) 40%, var(--bag-side)); }
-.bd-front span { font: 800 26px var(--font-heading), sans-serif; letter-spacing: 0.04em; color: var(--bag-ink); text-shadow: 0 1px 0 var(--bag-hi), 0 -1px 0 var(--bag-deep); }
-.bd-back { transform: translateZ(-35px); background: linear-gradient(var(--bag-deep), var(--bag-side)); }
-.bd-left, .bd-right { top: 0; width: 70px; height: 100%; background: linear-gradient(90deg, var(--bag-side), var(--bag-deep) 50%, var(--bag-side)); }
-.bd-left { left: -35px; transform: rotateY(-90deg); }
-.bd-right { right: -35px; transform: rotateY(90deg); }
-.bd-bottom { left: 0; bottom: -35px; width: 100%; height: 70px; transform: rotateX(-90deg); background: var(--bag-deep); }
-.bd-handle { position: absolute; left: 40px; top: -60px; width: 100px; height: 64px; fill: none; stroke-linecap: round; }
-.bd-handle-front { transform: translateZ(36px); }
-.bd-handle-back { transform: translateZ(-36px); }
-.bd-item { position: absolute; left: 40px; top: 30px; width: 100px; height: 130px; object-fit: cover; border-radius: 8px; box-shadow: 0 8px 18px rgb(0 0 0 / 0.3); animation: bd-drop 1.1s 0.1s cubic-bezier(0.45, 0, 0.55, 1) both; }
-.bd-shadow { position: absolute; left: -25px; right: -25px; bottom: -48px; height: 46px; background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent); }
-.bag-pulse { animation: bag-pulse 0.45s ease-out; }
-@keyframes bd-in { from { opacity: 0; transform: scale(0.7); } }
-@keyframes bd-drop {
-  0% { opacity: 0; transform: translate3d(0, -240px, 90px) rotateX(38deg) scale(1.35); }
-  20% { opacity: 1; }
-  60% { transform: translate3d(0, -185px, 0) rotateX(10deg) scale(0.85); }
-  100% { transform: translate3d(0, 0, 0) rotateX(0) scale(0.75); }
+.bd-x { animation: bd-x 0.65s 1.7s cubic-bezier(0.5, 0, 0.9, 0.6) forwards; will-change: transform; }
+.bd-y { animation: bd-y 0.65s 1.7s cubic-bezier(0.2, -0.6, 0.6, 1) forwards; }
+.bd-scale { width: min(300px, 72vw, 50dvh); transform-origin: 50% 62%; animation: bd-in 0.25s ease-out both, bd-shrink 0.65s 1.7s ease-in forwards; }
+.bd-folding .bd-x, .bd-folding .bd-y { animation-delay: 2.15s; }
+.bd-folding .bd-scale { animation-delay: 0s, 2.15s; }
+
+/* The bag itself. All layers share the 600 x 760 artwork canvas. */
+.bags { position: relative; width: 100%; aspect-ratio: 600 / 760; }
+.bags-body { position: absolute; inset: 0; transform-origin: 50% 92%; }
+.bags-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bags-layer > img, .bags-layer > svg { display: block; width: 100%; height: 100%; max-width: none; }
+.bags-logo { overflow: visible; font-family: var(--font-heading), sans-serif; font-weight: 800; letter-spacing: 0.02em; }
+.bags-ground { position: absolute; left: 6%; right: 6%; top: 87%; height: 11%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.14) 60%, transparent); }
+
+/* Everything below the front rim is limited to the inside of the bag. */
+.bags-well { position: absolute; inset: 0; perspective: 900px;
+  clip-path: polygon(0 -60%, 100% -60%, 100% 40.26%, 78.33% 40.26%, 76.33% 90.8%, 16% 90.8%, 13.33% 40.26%, 0 40.26%); }
+.bags-item { position: absolute; left: 27.5%; top: 28.5%; width: 45%; height: 44.7%; }
+img.bags-item { object-fit: contain; object-position: top; filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.3)); }
+/* Shade in the mouth: the deeper something goes, the darker it gets. */
+.bags-depth { position: absolute; inset: 0; clip-path: polygon(22.33% 31.58%, 87% 31.58%, 78.33% 40.26%, 13.33% 40.26%);
+  background: linear-gradient(transparent 31.6%, rgb(0 0 0 / 0.1) 36%, rgb(0 0 0 / 0.42) 40.3%); }
+
+/* Drop and bounce */
+.bags-live .bags-fall { animation: bags-fall 1.2s 0.1s both; }
+.bags-live .bags-body { animation: bags-impact 0.6s 0.82s ease-out; }
+.bags-live .bags-ground { animation: bags-ground 0.6s 0.82s ease-out; }
+
+/* Fold-into-bag option: sides fold in, the bottom folds up, then it falls. */
+.bags-fold { transform-style: preserve-3d; }
+.bags-fold img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: contain; }
+.bags-mid-top { clip-path: inset(0 27% 45% 27%); }
+.bags-mid-bottom { clip-path: inset(55% 27% 0 27%); transform-origin: 50% 55%; }
+.bags-flap-left { clip-path: inset(0 73% 0 0); transform-origin: 27% 50%; }
+.bags-flap-right { clip-path: inset(0 0 0 73%); transform-origin: 73% 50%; }
+.bags-live .bags-fold { animation: bags-fold-drop 0.6s 1.15s cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+.bags-live .bags-mid-bottom { animation: bags-fold-up 0.45s 0.7s ease-in-out forwards; }
+.bags-live .bags-flap-left { animation: bags-fold-left 0.55s 0.2s ease-in-out forwards; }
+.bags-live .bags-flap-right { animation: bags-fold-right 0.55s 0.3s ease-in-out forwards; }
+.bags-live.bags-folding .bags-body, .bags-live.bags-folding .bags-ground { animation-delay: 1.7s; }
+
+/* Gravity on the way down, a small rebound off the floor of the bag. */
+@keyframes bags-fall {
+  0% { opacity: 0; transform: translateY(-112%) rotate(-9deg) scale(1.14); animation-timing-function: cubic-bezier(0.3, 0, 0.7, 0.4); }
+  14% { opacity: 1; }
+  62% { opacity: 1; transform: translateY(7%) rotate(2.5deg) scale(0.97, 0.95); animation-timing-function: cubic-bezier(0.25, 0.6, 0.5, 1); }
+  77% { transform: translateY(-6%) rotate(-1.5deg); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.5); }
+  90% { transform: translateY(2%) rotate(0.5deg); }
+  100% { transform: none; }
 }
-@keyframes bd-settle {
-  30% { transform: translateY(10px) rotateX(-13deg) rotateY(-18deg) rotateZ(3deg) scale(1.04, 0.96); }
-  65% { transform: rotateX(-17deg) rotateY(-18deg) rotateZ(-2deg); }
+@keyframes bags-impact {
+  22% { transform: scale(1.045, 0.945); }
+  48% { transform: scale(0.98, 1.025) rotate(-1.2deg); }
+  72% { transform: scale(1.01, 0.992) rotate(0.6deg); }
 }
+@keyframes bags-ground { 22% { transform: scaleX(1.12); } 48% { transform: scaleX(0.95); } }
+@keyframes bags-fold-drop { from { transform: translateY(-78%); } to { transform: translateY(0); } }
+@keyframes bags-fold-left { 70% { opacity: 1; filter: brightness(0.75); } to { opacity: 0; transform: translateZ(2px) rotateY(180deg); } }
+@keyframes bags-fold-right { 70% { opacity: 1; filter: brightness(0.75); } to { opacity: 0; transform: translateZ(3px) rotateY(-180deg); } }
+@keyframes bags-fold-up { to { transform: translateZ(4px) rotateX(178deg); filter: brightness(0.7); } }
+@keyframes bd-in { from { opacity: 0; transform: translateY(24px) scale(0.85); } }
 @keyframes bd-x { to { transform: translateX(var(--dx)); } }
 @keyframes bd-y { to { transform: translateY(var(--dy)); } }
 @keyframes bd-shrink { 80% { opacity: 1; } to { opacity: 0; transform: scale(0.08); } }
+
+.bag-pulse { animation: bag-pulse 0.45s ease-out; }
 @keyframes bag-pulse { 40% { transform: scale(1.5); } }
-@media (prefers-reduced-motion: reduce) { .bag-pulse { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bag-pulse, .bags-live * { animation: none !important; } }

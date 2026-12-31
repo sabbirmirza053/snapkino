@@ -58,3 +58,17 @@
   .rail3d-ring { top: 5.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .rail3d-item { transition: none; } }
+
+/* Hanging-garment look: turned sideways in 3D, the chosen one swings round to face front. */
+.rail-img { transform: perspective(900px) rotateY(68deg); filter: drop-shadow(10px 16px 12px rgb(0 30 50 / .3)) brightness(.88);
+  transition: transform .7s cubic-bezier(.3,1.35,.5,1), filter .5s; }
+.rail-item:has(+ .on) .rail-img, .rail-item.on + .rail-item .rail-img { transform: perspective(900px) rotateY(50deg); }
+.rail-item.on .rail-img { transform: perspective(900px) rotateY(0deg) scale(1.06); filter: drop-shadow(0 26px 20px rgb(0 30 50 / .35)); }
+.rail-btn, .rail-swing { transform-origin: 50% 0; }
+.rail-item.on .rail-btn, .rail-swing { animation: rail-sway 1.8s ease-out; }
+.rail-item:has(+ .on) .rail-btn { animation: rail-nudge-l 1.5s ease-out; }
+.rail-item.on + .rail-item .rail-btn { animation: rail-nudge-r 1.5s ease-out; }
+@keyframes rail-sway { 0% { transform: rotate(0); } 15% { transform: rotate(5deg); } 35% { transform: rotate(-3.5deg); } 55% { transform: rotate(2deg); } 75% { transform: rotate(-1deg); } 100% { transform: rotate(0); } }
+@keyframes rail-nudge-l { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(4deg); } 55% { transform: rotate(-2deg); } 80% { transform: rotate(.8deg); } }
+@keyframes rail-nudge-r { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 55% { transform: rotate(2deg); } 80% { transform: rotate(-.8deg); } }
+@media (prefers-reduced-motion: reduce) { .rail-img { transition: none; } .rail-item .rail-btn, .rail-swing { animation: none !important; } }
