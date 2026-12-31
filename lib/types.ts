@@ -1,3 +1,5 @@
+import type { BagDesignId } from '@/lib/bag-designs'
+
 export type Size = string
 
 export type RailStyle = 'classic' | 'round' | 'stack'
@@ -51,6 +53,8 @@ export interface StoreSettings {
   favicon_url: string | null
   default_theme: ThemeCode
   bag_color?: string | null
+  bag_design?: BagDesignId | null
+  fold_bag?: boolean
   rail_autoplay?: boolean
   rail_style?: RailStyle
   support_phone: string
