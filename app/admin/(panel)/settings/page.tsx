@@ -1,23 +1,19 @@
-import { VisualStylePanel } from '@/components/admin/visual-style-panel'
+import { BagDesignPicker } from '@/components/admin/bag-design-picker'
 import { StorageUsage } from '@/components/admin/storage-usage'
 import { AdminThemePicker } from '@/components/admin/admin-nav'
 import { ActionForm, Checkbox, SubmitButton } from '@/components/admin/action-form'
 import { Area, Field, PageHeader, card } from '@/components/admin/ui'
 import { saveSettings } from '@/lib/admin/actions'
 import { BAG_COLORS, toBagColor } from '@/lib/bag'
-import { toVisualSettings } from '@/lib/visual-presets'
-import { cutout } from '@/lib/cutout'
+import { toBagDesign } from '@/lib/bag-designs'
 import { THEMES } from '@/lib/themes'
 import { requirePage } from '@/lib/auth'
-import { getActiveProducts, getStoreSettings } from '@/lib/data'
+import { getStoreSettings } from '@/lib/data'
 import { GUIDE_SIZES } from '@/lib/sizes'
 
 export default async function SettingsPage() {
   await requirePage()
-  const [s, products] = await Promise.all([getStoreSettings(), getActiveProducts()])
-  // Real product photos for the preview, with bundled ones if the store is empty.
-  const photos = products.filter((p) => p.front_image_url).slice(0, 3).map((p) => cutout(p.front_image_url))
-  const garments = photos.length === 3 ? photos : ['/images/cutouts/panjabi-front.webp', '/images/cutouts/tee-front.webp', '/images/cutouts/overshirt-front.webp']
+  const s = await getStoreSettings()
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Store Settings" hint="Branding, contacts, size guide and policies." />
@@ -26,19 +22,19 @@ export default async function SettingsPage() {
         <Field id="store_name" name="store_name" label="Store name" value={s.store_name} />
         <Field id="tagline" name="tagline" label="Tagline" value={s.tagline} />
         <Field id="bag_name" name="bag_name" label="Bag name (empty = store name)" value={s.bag_name ?? ''} />
+        <label htmlFor="fold_bag" className="flex cursor-pointer items-center justify-between gap-3 self-end rounded-xl border p-3 text-sm font-medium">
+          <span>
+            Fold-into-bag animation
+            <span className="block text-xs text-muted-foreground">Off = the usual bag animation</span>
+          </span>
+          <input id="fold_bag" type="checkbox" role="switch" name="fold_bag" defaultChecked={Boolean(s.fold_bag)} className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-zinc-300 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:transition-transform checked:bg-primary checked:before:translate-x-5" />
+        </label>
         <div className="md:col-span-2">
           <Field id="ticker_text" name="ticker_text" label="Top moving line text (empty = default)" value={s.ticker_text ?? ''} />
         </div>
-        <details open className="rounded-xl border p-4 md:col-span-2">
-          <summary className="cursor-pointer font-display text-lg font-bold">Colors &amp; Visual Style</summary>
-          <div className="mt-4">
-          <VisualStylePanel
-            saved={toVisualSettings(s)}
-            fold={Boolean(s.fold_bag)}
-            bagName={s.bag_name || s.store_name}
-            theme={s.default_theme}
-            garments={garments}
-          >
+        <details className="rounded-xl border p-4 md:col-span-2">
+          <summary className="cursor-pointer font-display text-lg font-bold">Theme &amp; Colors</summary>
+          <div className="mt-4 flex flex-col gap-4">
           <Checkbox id="rail_autoplay" name="rail_autoplay" label="Autoplay the garment rail" defaultChecked={Boolean(s.rail_autoplay)} />
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">Rail Design (all customers see this)</legend>
@@ -63,6 +59,7 @@ export default async function SettingsPage() {
             ))}
           </div>
         </fieldset>
+        <BagDesignPicker value={toBagDesign(s.bag_design).id} name={s.bag_name || s.store_name} fold={Boolean(s.fold_bag)} />
         <fieldset className="md:col-span-2">
           <legend className="mb-2 text-sm font-semibold">Bag Count Badge Color</legend>
           <div className="flex flex-wrap gap-1.5">
@@ -80,8 +77,7 @@ export default async function SettingsPage() {
             <AdminThemePicker />
             <p className="mt-2 text-xs text-muted-foreground">Changes right away, on this device only.</p>
           </fieldset>
-          </VisualStylePanel>
-          </div>
+        </div>
         </details>
         <details className="rounded-xl border p-4 md:col-span-2">
           <summary className="cursor-pointer font-display text-lg font-bold">Contact &amp; Social media</summary>

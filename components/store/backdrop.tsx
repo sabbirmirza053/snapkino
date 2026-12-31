@@ -1,8 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type CSSProperties } from 'react'
-import { backdropPreset, type BackdropPresetId } from '@/lib/visual-presets'
-import './backdrop.css'
+import { useEffect, useRef } from 'react'
 
 const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 const FRAGMENT = `precision highp float;uniform float t;uniform vec2 res;
@@ -24,72 +22,8 @@ float spot=smoothstep(.45,.85,n(p/130.+loop*1.3+3.));float glow=smoothstep(.55,.
 c=mix(c,vec3(.93,1.,1.),clamp(net*(.08+.4*spot)+glow*.85,0.,1.));
 gl_FragColor=vec4(c,1.);}`
 
-interface BackdropProps {
-  preset?: BackdropPresetId
-  speed?: number
-  /** 0 to 100 */
-  intensity?: number
-}
-
-/** One background for the whole store: the chosen pool preset, or the website theme's own scene. */
-export function Backdrop({ preset = 'theme', speed = 1, intensity = 75 }: BackdropProps) {
-  if (!backdropPreset(preset)) return <ThemeBackdrop />
-  return (
-    <div aria-hidden className="store-backdrop no-print">
-      <PoolScene preset={preset} speed={speed} intensity={intensity} />
-    </div>
-  )
-}
-
-/** Fills its parent. Shared by the store and the admin preview. */
-export function PoolScene({ preset, speed, intensity }: Required<BackdropProps>) {
-  const ref = useRef<HTMLDivElement>(null)
-  const p = backdropPreset(preset)
-
-  // Pointer and scroll parallax, at most once per frame.
-  useEffect(() => {
-    const el = ref.current
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let frame = 0
-    let x = 0
-    let y = 0
-    const paint = () => {
-      frame = 0
-      el.style.setProperty('--px', x.toFixed(3))
-      el.style.setProperty('--py', (y + Math.sin(window.scrollY / 600)).toFixed(3))
-    }
-    const queue = () => { frame ||= requestAnimationFrame(paint) }
-    const move = (e: PointerEvent) => {
-      x = e.clientX / window.innerWidth - 0.5
-      y = e.clientY / window.innerHeight - 0.5
-      queue()
-    }
-    window.addEventListener('pointermove', move, { passive: true })
-    window.addEventListener('scroll', queue, { passive: true })
-    return () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('scroll', queue)
-      cancelAnimationFrame(frame)
-    }
-  }, [preset])
-
-  if (!p) return null
-  const grout = `linear-gradient(90deg, ${p.grout} 2px, transparent 2px), linear-gradient(${p.grout} 2px, transparent 2px)`
-  const style = { '--base': p.base, '--caustic': p.caustic, '--speed': speed, '--shine': intensity / 100 } as CSSProperties
-
-  return (
-    <div ref={ref} className="bk" style={style}>
-      {/* If the texture is missing, the CSS grout grid under it shows instead. */}
-      <div className="bk-tiles" style={{ backgroundImage: `url('/images/backdrops/${p.id}.webp'), ${grout}`, backgroundSize: `${p.repeat}px, 48px 48px, 48px 48px` }} />
-      <div className="bk-light bk-light-a" style={{ '--mask': "url('/images/backdrops/caustic-a.webp')" } as CSSProperties} />
-      <div className="bk-light bk-light-b" style={{ '--mask': "url('/images/backdrops/caustic-b.webp')" } as CSSProperties} />
-      <div className="bk-glare" />
-      <div className="bk-shade" />
-    </div>
-  )
-}
-
-function ThemeBackdrop() {
+/** One background for the whole store. The Pool Tiles theme also gets moving water light. */
+export function Backdrop() {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {

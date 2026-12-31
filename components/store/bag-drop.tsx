@@ -13,7 +13,7 @@ function ready(src: string) {
   return Promise.race([img.decode().catch(() => {}), new Promise((done) => setTimeout(done, 400))])
 }
 
-export function BagDrop({ design, name, fold = false, physics = true, scale = 1.08 }: { design: BagDesignId; name: string; fold?: boolean; physics?: boolean; scale?: number }) {
+export function BagDrop({ design, name, fold = false }: { design: BagDesignId; name: string; fold?: boolean }) {
   const [drop, setDrop] = useState<{ id: number; image: string } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const latest = useRef(0)
@@ -62,7 +62,7 @@ export function BagDrop({ design, name, fold = false, physics = true, scale = 1.
       <div className="bd-x">
         <div className="bd-y">
           <div className="bd-scale" ref={aim}>
-            <BagScene design={design} name={name} garment={drop.image} fold={fold} physics={physics} scale={scale} live />
+            <BagScene design={design} name={name} garment={drop.image} fold={fold} live />
           </div>
         </div>
       </div>

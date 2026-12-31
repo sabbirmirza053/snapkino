@@ -131,7 +131,7 @@ export function GarmentRail({ products, logoUrl, autoplay, variant = 'classic' }
         </div>
 
         {current ? (
-          <div className={cn('rail-caption relative flex flex-col items-center gap-2 py-5 text-center', variant === 'round' ? 'text-white' : 'text-foreground')}>
+          <div className={cn('relative flex flex-col items-center gap-2 py-5 text-center', variant === 'round' ? 'text-white' : 'text-foreground')}>
             <p className="font-semibold">{current.name}</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => open(current)} className="rounded-full bg-white px-4 py-2 text-sm font-semibold">View product</button>

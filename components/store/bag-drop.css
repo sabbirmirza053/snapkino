@@ -50,16 +50,11 @@ img.bags-item { object-fit: contain; object-position: top; filter: drop-shadow(0
   90% { transform: translateY(2%) rotate(0.5deg); }
   100% { transform: none; }
 }
-/* --pop is the admin's bag scaling effect. */
 @keyframes bags-impact {
-  22% { transform: scale(calc(var(--pop) * 1.035), calc(var(--pop) * 0.955)); }
+  22% { transform: scale(1.045, 0.945); }
   48% { transform: scale(0.98, 1.025) rotate(-1.2deg); }
   72% { transform: scale(1.01, 0.992) rotate(0.6deg); }
 }
-/* Bounce physics off: a plain fall into a still bag. */
-.bags-live.bags-flat .bags-fall { animation: bags-fall-flat 0.9s 0.1s cubic-bezier(0.45, 0, 0.55, 1) both; }
-.bags-live.bags-flat .bags-body, .bags-live.bags-flat .bags-ground { animation: none; }
-@keyframes bags-fall-flat { from { opacity: 0; transform: translateY(-112%); } 20% { opacity: 1; } }
 @keyframes bags-ground { 22% { transform: scaleX(1.12); } 48% { transform: scaleX(0.95); } }
 @keyframes bags-fold-drop { from { transform: translateY(-78%); } to { transform: translateY(0); } }
 @keyframes bags-fold-left { 70% { opacity: 1; filter: brightness(0.75); } to { opacity: 0; transform: translateZ(2px) rotateY(180deg); } }
